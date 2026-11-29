@@ -1,3 +1,4 @@
+import { googleRatingLabel } from '@/utils/googleRating';
 import { describe, expect, it } from 'vitest';
 import { content } from '@/i18n/content';
 import { render, heroOrder, heroPartsSearch } from '@/components/renderAstro';
@@ -18,7 +19,7 @@ describe('the home page', () => {
     )!;
 
     expect(trust.querySelector('li')?.textContent?.trim()).toBe(
-      '5.0 в Google · 23 отзыва',
+      googleRatingLabel('ru'),
     );
   });
 

@@ -1,3 +1,4 @@
+import { googleRatingLabel } from '@/utils/googleRating';
 import { describe, expect, it } from 'vitest';
 import GoogleRating from './GoogleRating.astro';
 import { render } from './renderAstro';
@@ -10,7 +11,7 @@ const rating = async (tone: 'panel' | 'card') =>
 describe('GoogleRating', () => {
   it('states the Google rating and review count', async () => {
     expect((await rating('card')).textContent?.trim()).toBe(
-      '5.0 в Google · 23 отзыва',
+      googleRatingLabel('ru'),
     );
   });
 

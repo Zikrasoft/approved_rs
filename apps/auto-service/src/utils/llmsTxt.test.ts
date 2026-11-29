@@ -1,3 +1,4 @@
+import { googleRatingLabel } from '@/utils/googleRating';
 import { describe, it, expect, vi } from 'vitest';
 import { mapPlaceUrl } from '@podbor/site-kit';
 import type { Category } from '@podbor/catalog-contract';
@@ -178,7 +179,7 @@ describe('generateLlmsTxt', () => {
 
   it('states the Google rating as a key fact', async () => {
     expect(await generateLlmsTxt('ru', NO_CATALOGUE)).toContain(
-      '- 5.0 в Google · 23 отзыва\n',
+      `- ${googleRatingLabel('ru')}\n`,
     );
   });
 

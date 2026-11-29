@@ -1,3 +1,4 @@
+import { googleRatingLabel } from '@/utils/googleRating';
 import { describe, expect, it } from 'vitest';
 import facadeImage from '@/assets/workshop-facade.jpg';
 import { content } from '@/i18n/content';
@@ -110,7 +111,7 @@ describe('VisitPanel', () => {
   });
 
   it('shows the Google rating under the address', async () => {
-    expect((await panel()).textContent).toContain('5.0 в Google · 23 отзыва');
+    expect((await panel()).textContent).toContain(googleRatingLabel('ru'));
   });
 
   it('renders the channels slot inside the panel', async () => {
