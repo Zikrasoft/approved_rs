@@ -1,66 +1,31 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import {
-  cpSync,
-  mkdtempSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { cpSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 const scripts = new URL('.', import.meta.url).pathname;
-const root = new URL('../../', import.meta.url).pathname;
 
-const workspaceDeps = (dir: string): string[] => {
-  const pkg = JSON.parse(readFileSync(join(root, dir, 'package.json'), 'utf8'));
-  return Object.keys({
-    ...pkg.dependencies,
-    ...pkg.devDependencies,
-    ...pkg.peerDependencies,
-  })
-    .filter((name) => name.startsWith('@podbor/'))
-    .map((name) => `packages/${name.slice('@podbor/'.length)}`);
-};
-
-const shopClosure = (): string[] => {
-  const seen = new Set<string>();
-  const walk = (dir: string) => {
-    for (const dep of workspaceDeps(dir)) {
-      if (!seen.has(dep)) {
-        seen.add(dep);
-        walk(dep);
-      }
-    }
-  };
-  walk('apps/auto-service-shop');
-  return [...seen].toSorted();
-};
-
-test('the script watches every workspace package the shop depends on', () => {
-  const watched =
-    readFileSync(join(scripts, 'shop-affected.sh'), 'utf8').match(
-      /packages\/[\w-]+/g,
-    ) ?? [];
-  assert.deepEqual(watched.toSorted(), shopClosure());
-  assert.ok(readdirSync(join(root, 'packages')).length > shopClosure().length);
-});
-
-test('the shop is affected only by its own paths, against the check base', () => {
+test('the shop is affected only by its own paths and its workspace dependencies, against the check base', () => {
   const work = mkdtempSync(join(tmpdir(), 'shop-affected-'));
   try {
     const git = (...args: string[]) =>
       execFileSync('git', args, { cwd: work, encoding: 'utf8' }).trim();
-    const commit = (path: string) => {
+    const write = (path: string, content: string) => {
       mkdirSync(dirname(join(work, path)), { recursive: true });
-      writeFileSync(join(work, path), `${Math.random()}`);
+      writeFileSync(join(work, path), content);
       git('add', path);
+    };
+    const commit = (path: string) => {
+      write(path, `${Math.random()}`);
       git('commit', '-qm', path);
     };
+    const manifest = (
+      dir: string,
+      name: string,
+      deps: Record<string, Record<string, string>> = {},
+    ) => write(`${dir}/package.json`, JSON.stringify({ name, ...deps }));
     const affected = () =>
       execFileSync('sh', ['.github/scripts/shop-affected.sh'], {
         cwd: work,
@@ -83,6 +48,19 @@ test('the shop is affected only by its own paths, against the check base', () =>
       cpSync(join(scripts, file), join(work, '.github/scripts', file));
     }
     git('add', '.github');
+    manifest('apps/auto-service-shop', '@podbor/auto-service-shop', {
+      dependencies: { '@podbor/catalog-contract': 'workspace:*', zod: '4.0.0' },
+      devDependencies: { '@podbor/lead-crm': 'workspace:*' },
+    });
+    manifest('apps/auto-service', '@podbor/auto-service', {
+      dependencies: { '@podbor/site-kit': 'workspace:*' },
+    });
+    manifest('packages/catalog-contract', '@podbor/catalog-contract', {
+      peerDependencies: { '@podbor/brands': 'workspace:*' },
+    });
+    manifest('packages/lead-crm', '@podbor/lead-crm');
+    manifest('packages/brands', '@podbor/brands');
+    manifest('packages/site-kit', '@podbor/site-kit');
     commit('apps/auto-service/index.ts');
     assert.equal(affected(), 'true', 'no deployed tag');
 
@@ -97,7 +75,6 @@ test('the shop is affected only by its own paths, against the check base', () =>
       'packages/catalog-contract/index.ts',
       'packages/lead-crm/index.ts',
       'packages/brands/index.ts',
-      'packages/i18n/index.ts',
       'pnpm-lock.yaml',
       '.github/workflows/ci.yml',
     ]) {
