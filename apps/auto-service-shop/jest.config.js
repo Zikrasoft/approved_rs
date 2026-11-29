@@ -16,11 +16,9 @@ module.exports = {
   moduleNameMapper: {
     '^@medusajs/test-utils$': '<rootDir>/integration-tests/test-utils.js',
   },
-  testMatch: [
-    slow
-      ? '**/src/**/__tests__/**/*.slow.spec.[jt]s'
-      : '**/src/**/__tests__/**/*.spec.[jt]s',
+  testMatch: ['**/src/**/__tests__/**/*.spec.[jt]s'],
+  testPathIgnorePatterns: [
+    slow ? '(?<!\\.slow)\\.spec\\.[jt]s$' : '\\.slow\\.spec\\.[jt]s$',
   ],
-  testPathIgnorePatterns: slow ? [] : ['\\.slow\\.spec\\.[jt]s$'],
   testTimeout: 600_000,
 };
