@@ -1,6 +1,7 @@
 services:
   postgres:
     image: postgres:16.15-alpine
+    network_mode: bridge
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres

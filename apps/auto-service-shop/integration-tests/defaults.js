@@ -1,6 +1,6 @@
 const { databaseUrl } = require('./template-database');
 
-process.env.DB_HOST ??= '127.0.0.1';
+process.env.DB_HOST ??= 'localhost';
 process.env.DB_PORT ??= process.env.SHOP_TEST_DB_PORT ?? '55432';
 process.env.DB_USERNAME ??= 'postgres';
 process.env.DB_PASSWORD ??= 'postgres';
