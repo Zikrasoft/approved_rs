@@ -1,3 +1,4 @@
+import { googleRatingLabel } from '@/utils/googleRating';
 import { getCollection } from 'astro:content';
 import { describe, expect, it, vi } from 'vitest';
 import { DEVELOPER_CREDIT_ATTRIBUTE } from '@podbor/site-kit/browser';
@@ -47,7 +48,7 @@ describe('SiteFooter', async () => {
   });
 
   it('shows the Google rating beside the tagline', () => {
-    expect(footer.textContent).toContain('5.0 в Google · 23 отзыва');
+    expect(footer.textContent).toContain(googleRatingLabel('ru'));
   });
 
   it('keeps the footer out of the regions that hide the floating bar', () => {
