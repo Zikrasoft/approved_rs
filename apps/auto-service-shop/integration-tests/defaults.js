@@ -1,7 +1,7 @@
 const { databaseUrl } = require('./template-database');
 
-process.env.DB_HOST ??= 'localhost';
-process.env.DB_PORT ??= '55432';
+process.env.DB_HOST ??= '127.0.0.1';
+process.env.DB_PORT ??= process.env.SHOP_TEST_DB_PORT ?? '55432';
 process.env.DB_USERNAME ??= 'postgres';
 process.env.DB_PASSWORD ??= 'postgres';
 process.env.DATABASE_URL ??= databaseUrl('medusa');
@@ -27,7 +27,7 @@ for (const name of [
   process.env[name] ??= '';
 }
 
-process.env.TYPESENSE_HOST ??= 'localhost';
-process.env.TYPESENSE_PORT ??= '58108';
+process.env.TYPESENSE_HOST ??= '127.0.0.1';
+process.env.TYPESENSE_PORT ??= process.env.SHOP_TEST_TYPESENSE_PORT ?? '58108';
 process.env.TYPESENSE_PROTOCOL ??= 'http';
 process.env.TYPESENSE_API_KEY ??= 'xyz';

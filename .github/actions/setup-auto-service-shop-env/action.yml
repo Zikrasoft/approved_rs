@@ -2,9 +2,9 @@ name: Setup auto-service-shop env
 description: >-
   Brings up apps/auto-service-shop's Postgres + Typesense (docker-compose.test.yml)
   and exports the env vars medusa-config.ts requires just to be imported, so
-  typecheck/build/test don't fail before touching a real request. Must run
+  build/test don't fail before touching a real request. Must run
   after setup-pnpm (needs the workspace checked out) and before any step
-  that runs `medusa build`, `tsc --noEmit` on apps/auto-service-shop, or its jest
+  that runs `medusa build`, `medusa db:*` or the apps/auto-service-shop jest
   suite.
 
 runs:
@@ -19,16 +19,10 @@ runs:
     - run: |
         {
           echo "DATABASE_URL=postgres://postgres:postgres@127.0.0.1:${SHOP_TEST_DB_PORT:-55432}/medusa"
-          echo "DB_PORT=${SHOP_TEST_DB_PORT:-55432}"
-          echo "DATABASE_SSL=false"
           echo "JWT_SECRET=ci-secret"
           echo "COOKIE_SECRET=ci-secret"
           echo "STORE_CORS=http://localhost:4321"
           echo "ADMIN_CORS=http://localhost:9009"
           echo "AUTH_CORS=http://localhost:9009"
-          echo "TYPESENSE_HOST=127.0.0.1"
-          echo "TYPESENSE_PORT=${SHOP_TEST_TYPESENSE_PORT:-58108}"
-          echo "TYPESENSE_PROTOCOL=http"
-          echo "TYPESENSE_API_KEY=xyz"
         } >>"$GITHUB_ENV"
       shell: bash

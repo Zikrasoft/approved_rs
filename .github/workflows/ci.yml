@@ -178,7 +178,7 @@ jobs:
         run: |
           pnpm exec turbo run build --filter='@podbor/auto-service-shop^...'
           docker compose -f apps/auto-service-shop/docker-compose.test.yml exec -T postgres sh -c "dropdb -U postgres --if-exists migration_drift && createdb -U postgres migration_drift"
-          DATABASE_URL=postgres://postgres:postgres@127.0.0.1:${SHOP_TEST_DB_PORT:-55432}/migration_drift sh .github/scripts/shop-migration-drift.sh
+          DATABASE_URL="${DATABASE_URL%/*}/migration_drift" sh .github/scripts/shop-migration-drift.sh
       - name: Clean up
         if: always() && steps.affected.outputs.shop == 'true'
         run: docker compose -f apps/auto-service-shop/docker-compose.test.yml down -v
@@ -386,8 +386,9 @@ jobs:
         run: |
           docker compose -f apps/auto-service-shop/docker-compose.test.yml exec -T postgres \
             sh -c "dropdb -U postgres --if-exists crm_check && createdb -U postgres crm_check"
+          shop_db=$(sed -n 's/^DATABASE_URL=//p' "$RUNNER_TEMP/shop.env")
           docker run --rm --network host -e CHECKPOINT_DISABLE=1 \
-            -e CRM_DATABASE_URL="postgres://postgres:postgres@127.0.0.1:${SHOP_TEST_DB_PORT:-55432}/crm_check" \
+            -e CRM_DATABASE_URL="${shop_db%/*}/crm_check" \
             -w /server/node_modules/@podbor/lead-crm "$SHOP_IMAGE:$SHA" node_modules/.bin/prisma migrate deploy
 
       - name: Push

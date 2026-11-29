@@ -67,7 +67,8 @@
         "DB_HOST",
         "DB_PORT",
         "DB_USERNAME",
-        "DB_PASSWORD"
+        "DB_PASSWORD",
+        "SHOP_TEST_*"
       ]
     },
     "@podbor/auto-service-shop#test:slow": {
@@ -84,7 +85,8 @@
         "DB_HOST",
         "DB_PORT",
         "DB_USERNAME",
-        "DB_PASSWORD"
+        "DB_PASSWORD",
+        "SHOP_TEST_*"
       ]
     },
     "lint": {}
