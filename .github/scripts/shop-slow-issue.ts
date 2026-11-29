@@ -28,9 +28,9 @@ const existing = call([
   '--search',
   `"${TITLE}" in:title`,
   '--json',
-  'number,title',
+  'number',
   '--jq',
-  `map(select(.title == "${TITLE}")) | first | .number // empty`,
+  '.[0].number // empty',
 ]).trim();
 const body = `The slow specs failed: ${runUrl}`;
 if (existing) {

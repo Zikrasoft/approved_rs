@@ -28,19 +28,17 @@ const templateName = () => {
   return name;
 };
 
-const dropDatabase = (name) =>
-  onMaintenanceDatabase(`drop database if exists ${quote(name)} with (force)`);
+const dropStatement = (name) =>
+  `drop database if exists ${quote(name)} with (force)`;
 
-const createDatabase = (name) =>
-  onMaintenanceDatabase(
-    `drop database if exists ${quote(name)} with (force)`,
-    `create database ${quote(name)}`,
-  );
+const dropDatabase = (name) => onMaintenanceDatabase(dropStatement(name));
 
-const cloneTemplate = (name) =>
+const createDatabase = (name, template) =>
   onMaintenanceDatabase(
-    `drop database if exists ${quote(name)} with (force)`,
-    `create database ${quote(name)} template ${quote(templateName())} strategy file_copy`,
+    dropStatement(name),
+    template
+      ? `create database ${quote(name)} template ${quote(template)} strategy file_copy`
+      : `create database ${quote(name)}`,
   );
 
 const suiteDatabaseName = (
@@ -51,9 +49,9 @@ const suiteDatabaseName = (
   `medusa-${(moduleName ?? randomUUID()).toLowerCase()}-integration-${workerId}`;
 
 module.exports = {
-  cloneTemplate,
   createDatabase,
   databaseUrl,
   dropDatabase,
   suiteDatabaseName,
+  templateName,
 };

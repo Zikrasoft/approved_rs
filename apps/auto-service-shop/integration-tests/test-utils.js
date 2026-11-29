@@ -1,7 +1,11 @@
 const { MedusaAppLoader } = require('@medusajs/framework');
 const testUtils = require('@medusajs/test-utils/dist/index.js');
 
-const { cloneTemplate, suiteDatabaseName } = require('./template-database');
+const {
+  createDatabase,
+  suiteDatabaseName,
+  templateName,
+} = require('./template-database');
 
 MedusaAppLoader.prototype.runModulesMigrations = async () => {};
 MedusaAppLoader.prototype.getLinksExecutionPlanner = async () => ({
@@ -17,7 +21,7 @@ const medusaIntegrationTestRunner = (options) => {
     hooks: {
       ...options.hooks,
       beforeServerStart: async (container) => {
-        await cloneTemplate(dbName);
+        await createDatabase(dbName, templateName());
         await options.hooks?.beforeServerStart?.(container);
       },
     },

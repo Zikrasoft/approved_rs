@@ -7,9 +7,10 @@ import linkFitmentNotesOnce from '../../migration-scripts/link-fitment-notes';
 import orderTimeIndexes from '../../migration-scripts/order-time-indexes';
 import { schemaProblems } from '../schema-check';
 import {
-  cloneTemplate,
+  createDatabase,
   dropDatabase,
   suiteDatabaseName,
+  templateName,
 } from '../../../integration-tests/template-database';
 
 const loadedAt = new Date();
@@ -39,7 +40,7 @@ medusaIntegrationTestRunner({
         `insert into crawl_run (site, status, started_at) values ('template-probe', 'running', now())`,
       );
       const next = 'medusa-template-probe-next-suite';
-      await cloneTemplate(next);
+      await createDatabase(next, templateName());
       const client = new Client({
         connectionString: dbConfig.clientUrl.replace(dbConfig.dbName, next),
       });
