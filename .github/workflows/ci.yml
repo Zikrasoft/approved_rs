@@ -48,14 +48,9 @@ jobs:
       - run: sh .github/scripts/security-headers-drift.sh
       - id: affected
         uses: ./.github/actions/affected
-      - if: steps.affected.outputs.shop == 'true'
-        uses: ./.github/actions/setup-auto-service-shop-env
       - env:
           BASE: ${{ steps.affected.outputs.base }}
         run: pnpm exec turbo run typecheck ${BASE:+"--filter=...[$BASE]"}
-      - name: Clean up
-        if: always()
-        run: docker compose -f apps/auto-service-shop/docker-compose.test.yml down -v
 
   sites:
     if: ${{ !inputs.skip_check }}
