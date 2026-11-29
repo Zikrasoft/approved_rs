@@ -513,10 +513,20 @@ jobs:
               -f ref="refs/tags/deployed/$APP" -f sha="$SHA"
 
   deploy-site:
-    needs: [static, sites, translate, verify, shop-image, deploy-shop]
+    needs:
+      - static
+      - sites
+      - shop
+      - shop-drift
+      - infra
+      - translate
+      - verify
+      - shop-image
+      - deploy-shop
     if: >-
       !cancelled() &&
-      (inputs.skip_check || (needs.static.result == 'success' && needs.sites.result == 'success')) &&
+      (inputs.skip_check || (needs.static.result == 'success' && needs.sites.result == 'success' &&
+       needs.shop.result == 'success' && needs.shop-drift.result == 'success' && needs.infra.result == 'success')) &&
       needs.verify.result == 'success' &&
       github.ref == 'refs/heads/main' &&
       needs.verify.outputs.changed != '[]'

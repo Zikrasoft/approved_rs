@@ -19,8 +19,6 @@ const workflow = parse(
 ) as { jobs: Record<string, Job> };
 const jobs = workflow.jobs;
 
-const TEST_JOBS = ['static', 'sites', 'infra', 'shop', 'shop-drift'];
-
 const needsOf = (name: string): string[] => {
   const needs = jobs[name]?.needs ?? [];
   return typeof needs === 'string' ? [needs] : needs;
@@ -40,35 +38,45 @@ const upstreamOf = (name: string): Set<string> => {
   return seen;
 };
 
-test('deploy-site waits for the static and sites jobs, translate, verify and deploy-shop', () => {
-  assert.deepEqual(needsOf('deploy-site').toSorted(), [
-    'deploy-shop',
-    'shop-image',
-    'sites',
-    'static',
-    'translate',
-    'verify',
-  ]);
-  assert.ok(!upstreamOf('deploy-site').has('shop-slow'));
+const DEPLOY_JOBS = Object.keys(jobs).filter((job) =>
+  job.startsWith('deploy-'),
+);
+const TEST_JOBS = Object.keys(jobs).filter(
+  (job) =>
+    needsOf(job).length === 0 && !['translate', 'shop-slow'].includes(job),
+);
+
+test("every test job a deploy waits on, even through another job, must have succeeded in that deploy's own if", () => {
+  for (const deploy of DEPLOY_JOBS) {
+    const condition = jobs[deploy]?.if ?? '';
+    const upstream = upstreamOf(deploy);
+    for (const job of TEST_JOBS.filter((test) => upstream.has(test))) {
+      assert.ok(needsOf(deploy).includes(job), `${deploy} needs ${job}`);
+      assert.ok(
+        condition.includes(`needs.${job}.result == 'success'`),
+        `${deploy} checks ${job}`,
+      );
+    }
+  }
 });
 
-test('deploy-shop waits for every shop test job, the infra job and the image', () => {
-  assert.deepEqual(needsOf('deploy-shop').toSorted(), [
-    'infra',
-    'shop',
-    'shop-drift',
-    'shop-image',
-    'static',
-    'translate',
-    'verify',
-  ]);
+test('every test job gates a deploy', () => {
+  assert.ok(TEST_JOBS.length > 0);
+  for (const job of TEST_JOBS) {
+    assert.ok(
+      DEPLOY_JOBS.some((deploy) => upstreamOf(deploy).has(job)),
+      job,
+    );
+  }
+});
+
+test('deploy-site waits for deploy-shop', () => {
+  assert.ok(needsOf('deploy-site').includes('deploy-shop'));
 });
 
 test('no deploy waits for shop-slow', () => {
-  for (const name of Object.keys(jobs).filter((job) =>
-    job.startsWith('deploy-'),
-  )) {
-    assert.ok(!upstreamOf(name).has('shop-slow'), name);
+  for (const deploy of DEPLOY_JOBS) {
+    assert.ok(!upstreamOf(deploy).has('shop-slow'), deploy);
   }
 });
 
