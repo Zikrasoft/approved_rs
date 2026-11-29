@@ -33,6 +33,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          filter: blob:none
       - uses: ./.github/actions/setup-pnpm
       - run: pnpm lint
       - run: pnpm exec prettier --check .
@@ -46,11 +47,9 @@ jobs:
           FROZEN_BASE: ${{ github.event.before }}
       - run: sh .github/scripts/pinned-deps.sh
       - run: sh .github/scripts/security-headers-drift.sh
-      - id: affected
-        uses: ./.github/actions/affected
-      - env:
-          BASE: ${{ steps.affected.outputs.base }}
-        run: pnpm exec turbo run typecheck ${BASE:+"--filter=...[$BASE]"}
+      - run: |
+          base=$(sh .github/scripts/check-base.sh)
+          pnpm exec turbo run typecheck ${base:+"--filter=...[$base]"}
 
   sites:
     if: ${{ !inputs.skip_check }}
@@ -61,6 +60,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          filter: blob:none
       - uses: ./.github/actions/setup-pnpm
       - id: affected
         uses: ./.github/actions/affected
@@ -96,6 +96,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          filter: blob:none
       - uses: ./.github/actions/setup-pnpm
       - id: affected
         uses: ./.github/actions/affected
@@ -131,8 +132,24 @@ jobs:
           .github/scripts/*.sh infra/auto-service-shop/*.sh infra/auto-service-shop/test/*.sh
       - run: docker run --rm -v "$PWD:/repo" -w /repo "$ACTIONLINT_IMAGE" -color
 
-  shop:
+  shop-affected:
     if: ${{ !inputs.skip_check }}
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
+    permissions:
+      contents: read
+    outputs:
+      shop: ${{ steps.affected.outputs.shop }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - id: affected
+        run: echo "shop=$(sh .github/scripts/shop-affected.sh)" >>"$GITHUB_OUTPUT"
+
+  shop:
+    needs: shop-affected
+    if: needs.shop-affected.outputs.shop == 'true'
     runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: read
@@ -142,49 +159,37 @@ jobs:
         shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - id: affected
-        run: echo "shop=$(sh .github/scripts/shop-affected.sh)" >>"$GITHUB_OUTPUT"
-      - if: steps.affected.outputs.shop == 'true'
-        uses: ./.github/actions/setup-pnpm
-      - if: steps.affected.outputs.shop == 'true'
-        uses: ./.github/actions/setup-auto-service-shop-env
-      - if: steps.affected.outputs.shop == 'true'
-        env:
+      - uses: ./.github/actions/setup-pnpm
+      - uses: ./.github/actions/setup-auto-service-shop-env
+      - env:
           SHOP_SHARDS: ${{ matrix.shard }}/${{ strategy.job-total }}
         run: pnpm exec turbo run test --filter=@podbor/auto-service-shop
       - name: Clean up
-        if: always() && steps.affected.outputs.shop == 'true'
+        if: always()
         run: docker compose -f apps/auto-service-shop/docker-compose.test.yml down -v
 
   shop-drift:
-    if: ${{ !inputs.skip_check }}
+    needs: shop-affected
+    if: needs.shop-affected.outputs.shop == 'true'
     runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - id: affected
-        run: echo "shop=$(sh .github/scripts/shop-affected.sh)" >>"$GITHUB_OUTPUT"
-      - if: steps.affected.outputs.shop == 'true'
-        uses: ./.github/actions/setup-pnpm
-      - if: steps.affected.outputs.shop == 'true'
-        uses: ./.github/actions/setup-auto-service-shop-env
+      - uses: ./.github/actions/setup-pnpm
+      - uses: ./.github/actions/setup-auto-service-shop-env
       - name: Shop migrations match the models
-        if: steps.affected.outputs.shop == 'true'
         run: |
           pnpm exec turbo run build --filter='@podbor/auto-service-shop^...'
           docker compose -f apps/auto-service-shop/docker-compose.test.yml exec -T postgres sh -c "dropdb -U postgres --if-exists migration_drift && createdb -U postgres migration_drift"
           DATABASE_URL="${DATABASE_URL%/*}/migration_drift" sh .github/scripts/shop-migration-drift.sh
       - name: Clean up
-        if: always() && steps.affected.outputs.shop == 'true'
+        if: always()
         run: docker compose -f apps/auto-service-shop/docker-compose.test.yml down -v
 
   shop-slow:
-    if: github.event_name == 'push'
+    needs: shop-affected
+    if: github.event_name == 'push' && needs.shop-affected.outputs.shop == 'true'
     runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: read
@@ -193,7 +198,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-pnpm
       - uses: ./.github/actions/setup-auto-service-shop-env
-      - run: pnpm exec turbo run test:slow --filter=@podbor/auto-service-shop
+      - env:
+          SHOP_SLOW: 'true'
+          SHOP_SHARDS: 1/1
+        run: pnpm exec turbo run test --filter=@podbor/auto-service-shop
       - name: Report the failure
         if: failure()
         env:
@@ -203,6 +211,19 @@ jobs:
       - name: Clean up
         if: always()
         run: docker compose -f apps/auto-service-shop/docker-compose.test.yml down -v
+
+  tests:
+    needs: [static, sites, infra, shop-affected, shop, shop-drift]
+    if: ${{ !cancelled() }}
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
+    permissions: {}
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "A test job did not pass: $RESULTS"
+          exit 1
 
   translate:
     if: github.actor != 'github-actions[bot]'
@@ -261,6 +282,7 @@ jobs:
         with:
           ref: ${{ needs.translate.outputs.sha }}
           fetch-depth: 0
+          filter: blob:none
       - uses: ./.github/actions/setup-pnpm
       - id: retest
         env:
@@ -422,11 +444,10 @@ jobs:
           docker compose -f apps/auto-service-shop/docker-compose.test.yml down -v
 
   deploy-shop:
-    needs: [static, shop, shop-drift, infra, translate, verify, shop-image]
+    needs: [tests, translate, verify, shop-image]
     if: >-
       !cancelled() &&
-      (inputs.skip_check || (needs.static.result == 'success' && needs.shop.result == 'success' &&
-       needs.shop-drift.result == 'success' && needs.infra.result == 'success')) &&
+      needs.tests.result == 'success' &&
       needs.shop-image.result == 'success' &&
       github.ref == 'refs/heads/main' &&
       contains(fromJSON(needs.verify.outputs.changed), 'auto-service-shop')
@@ -509,20 +530,10 @@ jobs:
               -f ref="refs/tags/deployed/$APP" -f sha="$SHA"
 
   deploy-site:
-    needs:
-      - static
-      - sites
-      - shop
-      - shop-drift
-      - infra
-      - translate
-      - verify
-      - shop-image
-      - deploy-shop
+    needs: [tests, translate, verify, shop-image, deploy-shop]
     if: >-
       !cancelled() &&
-      (inputs.skip_check || (needs.static.result == 'success' && needs.sites.result == 'success' &&
-       needs.shop.result == 'success' && needs.shop-drift.result == 'success' && needs.infra.result == 'success')) &&
+      needs.tests.result == 'success' &&
       needs.verify.result == 'success' &&
       github.ref == 'refs/heads/main' &&
       needs.verify.outputs.changed != '[]'

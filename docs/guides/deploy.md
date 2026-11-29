@@ -120,20 +120,20 @@ all three site containers shows no violation from the analytics scripts or the m
 The test jobs run in parallel: `static` (lint, prettier, the YAML and copy
 checks, the frozen-migration and pinned-version checks, typecheck), `sites` (the
 non-shop tests and the affected sites' builds), `infra` (the shell and script
-tests, shellcheck, actionlint), the `shop` matrix of shard jobs and
-`shop-drift`. `shop-slow` runs the `*.slow.spec.ts` load specs on every push
-without gating a deploy. `translate` starts at once, beside them, and
+tests, shellcheck, actionlint) and `shop-affected`, which decides with a `git diff`
+(`.github/scripts/shop-affected.sh`) whether the shop changed; the `shop` matrix
+of shard jobs, `shop-drift` and `shop-slow` run only when it did. One `tests` job
+needs every test job and fails when one failed or was cancelled; a skipped one
+(the shop untouched, or `skip_check`) passes. `shop-slow` runs the
+`*.slow.spec.ts` load specs on a push without gating a deploy. `translate` starts at once, beside them, and
 `translate` → `verify` → `deploy-site` (approved.rs, details.rs, carlab.rs)
 follows. Beside them, `shop-image` →
 `deploy-shop` → `record-shop` ship the shop backend to its VPS (see
 [the shop backend](#the-shop-backend-medusa-on-a-vps-apicarlabrs)), and
 `deploy-site` waits for `shop-image` and `deploy-shop`, and holds every leg
 back if either _failed_: the shop image carries the `crm` migrations, so a site
-never ships against a schema that was not migrated. `deploy-site` gates on
-`static` and `sites`, `deploy-shop` on `static`, `infra`, every shard and
-`shop-drift`. On a push that does not touch the shop, the shard and drift jobs
-decide so with a `git diff` (`.github/scripts/shop-affected.sh`) before
-installing anything and finish in seconds. The
+never ships against a schema that was not migrated. Both deploys gate on
+`tests`. The
 `deploy*` jobs only run on `main`, each only if the previous one passed. The workflow fires on a push to
 any **branch** and never
 on a tag: a tag filter without a branch filter would switch branches off entirely,
@@ -165,8 +165,8 @@ newest commit every app has passed CI with:
 `turbo --filter="...[<base>]"`, dependents included. The shop counts as changed
 when `.github/scripts/shop-affected.sh` sees a change under
 `apps/auto-service-shop/`, `infra/auto-service-shop/` or a workspace package the
-shop depends on (`shop-affected.test.ts` keeps that list equal to the shop's
-dependency closure). The jobs test everything when there is no
+shop depends on (the script walks the `workspace:*` dependencies of the
+`package.json` files with `jq`). The jobs test everything when there is no
 `deployed/*` tag, a tag is not an ancestor of `HEAD`, the merge-base is not
 itself a deployed commit, a root build file or anything under `.github/`, the
 eslint or prettier config changed, or a `workflow_dispatch` run sets `force`.
@@ -903,10 +903,10 @@ The sites' own secrets and variables are not in this table: the manifest
 
 | Job           | `permissions`                       | Why exactly that much                                                                        |
 | ------------- | ----------------------------------- | -------------------------------------------------------------------------------------------- |
-| test jobs     | `contents: read`                    | a checkout with `fetch-depth: 0`, for the `deployed/*` tags its test scope starts from       |
+| test jobs     | `contents: read`                    | a blobless checkout with `fetch-depth: 0`, for the `deployed/*` tags its scope starts from   |
 | `shop-slow`   | `contents: read`, `issues: write`   | opens or comments on the issue that reports a failed load spec                               |
 | `translate`   | `contents: write`                   | commits and pushes translations into the same branch                                         |
-| `verify`      | `contents: read`                    | a checkout with `fetch-depth: 0`; the `deployed/*` tags arrive with the history              |
+| `verify`      | `contents: read`                    | a blobless checkout with `fetch-depth: 0`; the `deployed/*` tags arrive with the history     |
 | `shop-image`  | `contents: read`, `packages: write` | pushes `ghcr.io/zikrasoft/podbor-auto-service-shop:<sha>` and `podbor-carlab-caddy:<sha>`    |
 | `deploy-shop` | `contents: read`, `packages: read`  | hands the server a one-shot token for `docker pull`; that token cannot write to the repo     |
 | `record-shop` | `contents: write`                   | moves `deployed/auto-service-shop` after a successful `deploy-shop`, a separate job for that |

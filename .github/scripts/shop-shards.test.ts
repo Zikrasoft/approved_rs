@@ -3,18 +3,10 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { relative } from 'node:path';
-import { parse } from 'yaml';
+import { jobs } from './ci-workflow.ts';
 
-const SHARDS = (
-  parse(
-    readFileSync(
-      new URL('../workflows/ci.yml', import.meta.url).pathname,
-      'utf8',
-    ),
-  ) as {
-    jobs: { shop: { strategy: { matrix: { shard: number[] } } } };
-  }
-).jobs.shop.strategy.matrix.shard.length;
+const SHARD_LIST = jobs.shop?.strategy?.matrix?.shard as number[];
+const SHARDS = SHARD_LIST.length;
 const shop = new URL('../../apps/auto-service-shop/', import.meta.url).pathname;
 
 const jestList = (args: string[], slow = false): string[] =>
@@ -56,4 +48,28 @@ test('shop-slow runs exactly the slow specs', () => {
   const slow = specs.filter(isSlow);
   assert.ok(slow.length > 0);
   assert.deepEqual(jestList([], true), slow);
+});
+
+test('the shop shards are numbered from 1 and the local test default runs the same split', () => {
+  assert.ok(SHARDS > 1);
+  assert.deepEqual(
+    SHARD_LIST,
+    Array.from({ length: SHARDS }, (_, i) => i + 1),
+  );
+  const testScript = JSON.parse(
+    readFileSync(new URL('package.json', `file://${shop}`), 'utf8'),
+  ).scripts.test as string;
+  assert.ok(
+    testScript.includes(
+      `\${SHOP_SHARDS:-${SHARD_LIST.map((n) => `${n}/${SHARDS}`).join(' ')}}`,
+    ),
+    testScript,
+  );
+});
+
+test('shop-slow runs the slow specs through the same test task, unsharded', () => {
+  const step = jobs['shop-slow']?.steps?.find((candidate) =>
+    candidate.run?.includes('turbo run test'),
+  );
+  assert.deepEqual(step?.env, { SHOP_SLOW: 'true', SHOP_SHARDS: '1/1' });
 });
