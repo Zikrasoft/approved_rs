@@ -51,6 +51,8 @@ export async function unfinishedChanges(
   );
 }
 
+const COMMIT_LAG_MS = 10 * 60_000;
+
 const reindexedReportSchema = z.object({ reindexed_at: z.coerce.date() });
 
 export async function lastReindexAt(
@@ -65,10 +67,10 @@ export async function lastReindexAt(
     },
   );
   if (!last) return new Date(0);
-  return (
+  const reindexedAt =
     reindexedReportSchema.safeParse(last.report).data?.reindexed_at ??
-    last.created_at
-  );
+    last.created_at;
+  return new Date(reindexedAt.getTime() - COMMIT_LAG_MS);
 }
 
 export const identifiersToReindex = (changes: PublishChanges) =>

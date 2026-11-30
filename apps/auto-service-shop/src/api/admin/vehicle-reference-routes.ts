@@ -297,7 +297,7 @@ const placementSchema = z.object({
   model_id: z.string().optional(),
 });
 
-const present = (ids: (string | null | undefined)[]) =>
+const knownIds = (ids: (string | null | undefined)[]) =>
   ids.flatMap((id) => (id ? [id] : []));
 
 export const ENGINES: ReferenceEntity = {
@@ -324,8 +324,8 @@ export const VEHICLES: ReferenceEntity = {
       (after.model_id !== undefined && after.model_id !== before.model_id);
     if (!moved) return;
     await reindexRequirementParts(req, {
-      engines: present([before.engine_id, after.engine_id]),
-      models: present([before.model_id, after.model_id]),
+      engines: knownIds([before.engine_id, after.engine_id]),
+      models: knownIds([before.model_id, after.model_id]),
       vehicles: [req.params.id],
     });
   },

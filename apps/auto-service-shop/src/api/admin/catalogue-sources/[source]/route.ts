@@ -42,11 +42,22 @@ async function deleteSource(req: AuthenticatedMedusaRequest, source: string) {
     { source },
     { select: ['part_id'], take: null },
   );
+  const requirements = await catalog.listRequirements(
+    { source },
+    { relations: ['field'], take: null },
+  );
+  const required = await catalog.listParts(
+    { category_id: requirements.map(({ field }) => field.category_id) },
+    { select: ['id'], take: null },
+  );
   const deleted = await catalog.deleteRowsBySource(source);
   await sweepOrphans(req.scope);
   await emitIndexChanges(req.scope, {
     deletedIdentifierIds: identifiers.map(({ id }) => id),
-    partIds: [...identifiers, ...fitments].map(({ part_id }) => part_id),
+    partIds: [
+      ...[...identifiers, ...fitments].map(({ part_id }) => part_id),
+      ...required.map(({ id }) => id),
+    ],
   });
   const supplier = await suppliers.supplierByKey(source);
   if (supplier?.import_enabled) {

@@ -1,3 +1,4 @@
+import { ContainerRegistrationKeys } from '@medusajs/framework/utils';
 import { asValue } from '@medusajs/framework/awilix';
 import { medusaIntegrationTestRunner } from '@medusajs/test-utils';
 
@@ -799,7 +800,10 @@ medusaIntegrationTestRunner({
           await publish();
 
           expect(searchIndex.changes).toEqual([
-            { partIds: [replaced.partId], deletedIdentifierIds: [] },
+            {
+              partIds: expect.arrayContaining([replaced.partId]),
+              deletedIdentifierIds: [],
+            },
           ]);
         });
 
@@ -865,10 +869,18 @@ medusaIntegrationTestRunner({
           ).toEqual(expect.arrayContaining([edited.partId, fitted.partId]));
         });
 
-        it('leaves out a Part edited before the last Publish', async () => {
+        it('leaves out a Part edited long before the last Publish', async () => {
           const { partId } = await numberedPart('CS 9');
           await catalog.updateParts({ id: partId, attributes: { width: 4 } });
           await settled();
+          const pg = getContainer().resolve(
+            ContainerRegistrationKeys.PG_CONNECTION,
+          );
+          for (const table of ['part', 'part_identifier', 'brand']) {
+            await pg.raw(
+              `update ${table} set updated_at = now() - interval '1 hour'`,
+            );
+          }
 
           await publish();
 
