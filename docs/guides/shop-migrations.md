@@ -9,9 +9,10 @@ add a column nullable or with a default, add a table or an index. A rename or a
 drop ships in two deploys, first the code that stops reading the old shape,
 then the migration that removes it.
 
-Production holds the crawled catalogue, so no database is recreated any more:
-every schema change is a new generated migration beside the initial ones, and a
-migration a database has run is never edited, open shop or not.
+The shop is released. Every schema change is a new additive migration; a
+committed migration is never folded into another or edited, and the production
+database is never dropped or recreated. `SHOP_OPEN` is only the sales flag and
+changes none of this.
 
 ## Generated and hand-written migrations
 

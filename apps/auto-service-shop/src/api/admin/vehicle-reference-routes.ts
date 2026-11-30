@@ -7,9 +7,11 @@ import { z } from 'zod';
 
 import { CATALOG_MODULE } from '../../modules/catalog';
 import type CatalogModuleService from '../../modules/catalog/service';
+import type { RequirementScope } from '../../modules/catalog/store-reads';
 import { parseAdminBody } from '../../lib/admin-errors';
 import { adminError } from '../../modules/_shared/admin-error';
 import { createdBy, updatedBy, withEditors } from '../../lib/editors';
+import { emitIndexChanges } from '../../lib/index-changes';
 import { literalLike } from '../../modules/_shared/like';
 import { STORED_ROW_RULES } from './vehicle-validators';
 
@@ -47,6 +49,10 @@ type ReferenceEntity = {
   relations?: string[];
   searched: string[];
   holders?: Holder[];
+  updated?: (
+    req: AuthenticatedMedusaRequest<Record<string, unknown>>,
+    stored: unknown,
+  ) => Promise<void>;
 };
 
 const listQuerySchema = z.object({
@@ -157,6 +163,7 @@ export const itemRoutes = ({
   plural,
   object,
   holders,
+  updated,
 }: ReferenceEntity) => ({
   POST: async (
     req: AuthenticatedMedusaRequest<Record<string, unknown>>,
@@ -179,6 +186,7 @@ export const itemRoutes = ({
       id,
       ...updatedBy(req),
     });
+    await updated?.(req, stored);
     res.json({ [object]: row });
   },
   DELETE: async (req: AuthenticatedMedusaRequest, res: MedusaResponse) => {
@@ -274,6 +282,24 @@ export const VEHICLE_MODELS: ReferenceEntity = {
   ],
   holders: [{ ...VEHICLE_HOLDERS, column: 'model_id' }],
 };
+const reindexRequirementParts = async (
+  req: AuthenticatedMedusaRequest,
+  scope: RequirementScope,
+) =>
+  emitIndexChanges(req.scope, {
+    partIds: await req.scope
+      .resolve<CatalogModuleService>(CATALOG_MODULE)
+      .requirementPartIds(scope),
+  });
+
+const placementSchema = z.object({
+  engine_id: z.string().nullable().optional(),
+  model_id: z.string().optional(),
+});
+
+const knownIds = (ids: (string | null | undefined)[]) =>
+  ids.flatMap((id) => (id ? [id] : []));
+
 export const ENGINES: ReferenceEntity = {
   singular: 'Engine',
   plural: 'Engines',
@@ -281,6 +307,7 @@ export const ENGINES: ReferenceEntity = {
   collection: 'engines',
   searched: ['code', 'family'],
   holders: [{ ...VEHICLE_HOLDERS, column: 'engine_id' }],
+  updated: (req) => reindexRequirementParts(req, { engines: [req.params.id] }),
 };
 export const VEHICLES: ReferenceEntity = {
   singular: 'Vehicle',
@@ -289,6 +316,19 @@ export const VEHICLES: ReferenceEntity = {
   collection: 'vehicles',
   relations: ['identifiers', 'model.chassis.series.make', 'engine'],
   searched: [...VEHICLE_SEARCH, 'identifiers.value'],
+  updated: async (req, stored) => {
+    const before = placementSchema.parse(stored);
+    const after = placementSchema.parse(req.validatedBody);
+    const moved =
+      (after.engine_id !== undefined && after.engine_id !== before.engine_id) ||
+      (after.model_id !== undefined && after.model_id !== before.model_id);
+    if (!moved) return;
+    await reindexRequirementParts(req, {
+      engines: knownIds([before.engine_id, after.engine_id]),
+      models: knownIds([before.model_id, after.model_id]),
+      vehicles: [req.params.id],
+    });
+  },
 };
 export const VEHICLE_IDENTIFIERS: ReferenceEntity = {
   singular: 'VehicleIdentifier',

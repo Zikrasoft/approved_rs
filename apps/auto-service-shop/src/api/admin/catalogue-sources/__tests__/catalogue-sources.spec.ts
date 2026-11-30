@@ -3,6 +3,8 @@ import { Modules } from '@medusajs/framework/utils';
 import { medusaIntegrationTestRunner } from '@medusajs/test-utils';
 
 import { createAdminAuth } from '../../../../../integration-tests/adminAuth';
+import { untilPartsIndexLive } from '../../../../../integration-tests/partsIndex';
+import { createVehicleFixture } from '../../../../../integration-tests/vehicleFixture';
 import { CATALOG_MODULE } from '../../../../modules/catalog';
 import type CatalogModuleService from '../../../../modules/catalog/service';
 import { PUBLISH_MODULE } from '../../../../modules/publish';
@@ -167,6 +169,79 @@ medusaIntegrationTestRunner({
           results: [],
           count: 0,
         });
+      });
+
+      const changedPartsOf = (emit: jest.SpyInstance) =>
+        emit.mock.calls.flatMap(([messages]) =>
+          [messages]
+            .flat()
+            .flatMap(({ name, data }) =>
+              name === 'parts.part.changed'
+                ? (data as { part_ids: string[] }).part_ids
+                : [],
+            ),
+        );
+
+      it("reindexes another source's Part in a Category whose Requirements the deleted source brought", async () => {
+        const [bmw] = await catalog.listBrands({ slug: 'bmw' });
+        const category = await catalog.createCategories({
+          slug: 'batteries',
+          name: 'Аккумуляторы',
+        });
+        const field = await catalog.createCategoryFields({
+          category_id: category.id,
+          key: 'capacity',
+          type: 'number',
+          label: 'Емкость',
+        });
+        const partId = await catalog.createPartWithIdentifiers({
+          name: 'Battery',
+          category_id: category.id,
+          attributes: { capacity: 70 },
+          identifiers: [{ type: 'oem', brand_id: bmw.id, value: 'BAT 1' }],
+        });
+        const { chassis } = await createVehicleFixture(catalog, {
+          typeCode: 'REQ1',
+          modelSlug: 'req-model',
+          chassisCode: 'RQ1',
+        });
+        await catalog.createRequirements({
+          field_id: field.id,
+          chassis_id: chassis.id,
+          min: 60,
+          quantity: 1,
+          source: 'tecdoc-requirements',
+        });
+        await untilPartsIndexLive(getContainer());
+        const emit = jest.spyOn(
+          getContainer().resolve(Modules.EVENT_BUS),
+          'emit',
+        );
+
+        await remove('tecdoc-requirements');
+
+        expect(changedPartsOf(emit)).toEqual([partId]);
+        emit.mockRestore();
+      });
+
+      it("reindexes another source's Part whose Fitments the deleted source brought", async () => {
+        const [oil] = await catalog.listParts({ name: 'Oil filter' });
+        const { vehicle } = await createVehicleFixture(catalog);
+        await catalog.createFitments({
+          part_id: oil.id,
+          vehicle_id: vehicle.id,
+          source: 'tecdoc-fitments',
+        });
+        await untilPartsIndexLive(getContainer());
+        const emit = jest.spyOn(
+          getContainer().resolve(Modules.EVENT_BUS),
+          'emit',
+        );
+
+        await remove('tecdoc-fitments');
+
+        expect(changedPartsOf(emit)).toEqual([oil.id]);
+        emit.mockRestore();
       });
     });
   },

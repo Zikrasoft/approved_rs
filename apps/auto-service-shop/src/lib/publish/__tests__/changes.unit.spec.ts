@@ -2,6 +2,7 @@ import type PublishModuleService from '../../../modules/publish/service';
 import {
   identifiersToPurge,
   identifiersToReindex,
+  lastReindexAt,
   NO_CHANGES,
   type PublishChanges,
   unfinishedChanges,
@@ -15,7 +16,7 @@ const CHANGES: PublishChanges = {
   sweptIdentifiers: ['id_3', 'id_4'],
 };
 
-const runsWith = (runs: { report: unknown }[]) => {
+const runsWith = (runs: { report: unknown; created_at?: Date }[]) => {
   const listCatalogueRuns = jest.fn(async () => runs);
   return {
     publish: { listCatalogueRuns } as unknown as Pick<
@@ -94,5 +95,42 @@ describe('the identifiers a Publish touches', () => {
       'id_3',
       'id_4',
     ]);
+  });
+});
+
+describe('lastReindexAt', () => {
+  const MINUTE = 60_000;
+
+  it('reaches ten minutes before the last successful Publish reindexed, for edits still committing then', async () => {
+    const { publish } = runsWith([
+      { report: { reindexed_at: '2026-11-30T04:00:00.000Z' } },
+    ]);
+
+    expect(await lastReindexAt(publish)).toEqual(
+      new Date(Date.parse('2026-11-30T04:00:00.000Z') - 10 * MINUTE),
+    );
+  });
+
+  it('falls back to when that Publish started, for a run older than reindexed_at', async () => {
+    const { publish } = runsWith([
+      {
+        report: { published: 3 },
+        created_at: new Date('2026-11-29T04:00:00Z'),
+      },
+    ]);
+
+    expect(await lastReindexAt(publish)).toEqual(
+      new Date(Date.parse('2026-11-29T04:00:00Z') - 10 * MINUTE),
+    );
+  });
+
+  it('reaches every edit before the first successful Publish', async () => {
+    const { publish, listCatalogueRuns } = runsWith([]);
+
+    expect(await lastReindexAt(publish)).toEqual(new Date(0));
+    expect(listCatalogueRuns).toHaveBeenCalledWith(
+      { kind: 'publish', status: 'succeeded' },
+      expect.objectContaining({ take: 1 }),
+    );
   });
 });

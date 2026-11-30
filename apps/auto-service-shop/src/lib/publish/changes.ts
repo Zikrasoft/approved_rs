@@ -51,6 +51,28 @@ export async function unfinishedChanges(
   );
 }
 
+const COMMIT_LAG_MS = 10 * 60_000;
+
+const reindexedReportSchema = z.object({ reindexed_at: z.coerce.date() });
+
+export async function lastReindexAt(
+  publish: Pick<PublishModuleService, 'listCatalogueRuns'>,
+): Promise<Date> {
+  const [last] = await publish.listCatalogueRuns(
+    { kind: 'publish', status: 'succeeded' },
+    {
+      select: ['report', 'created_at'],
+      order: { created_at: 'DESC' },
+      take: 1,
+    },
+  );
+  if (!last) return new Date(0);
+  const reindexedAt =
+    reindexedReportSchema.safeParse(last.report).data?.reindexed_at ??
+    last.created_at;
+  return new Date(reindexedAt.getTime() - COMMIT_LAG_MS);
+}
+
 export const identifiersToReindex = (changes: PublishChanges) =>
   distinct(changes.fresh, changes.listedFlipped);
 

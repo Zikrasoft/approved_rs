@@ -9,6 +9,7 @@ import type CatalogModuleService from '../../../../modules/catalog/service';
 import { deletePartWorkflow } from '../../../../workflows/delete-catalog-rows';
 import type { AdminUpdatePartType } from '../../validators';
 import { updatedBy } from '../../../../lib/editors';
+import { emitIndexChanges } from '../../../../lib/index-changes';
 
 export async function POST(
   req: AuthenticatedMedusaRequest<AdminUpdatePartType>,
@@ -44,12 +45,9 @@ export async function DELETE(
   const catalog: CatalogModuleService = req.scope.resolve(CATALOG_MODULE);
 
   const part = await catalog.retrievePart(id, { relations: ['identifiers'] });
-  await deletePartWorkflow(req.scope).run({
-    input: {
-      id,
-      identifierIds: part.identifiers.map((identifier) => identifier.id),
-    },
-  });
+  const identifierIds = part.identifiers.map((identifier) => identifier.id);
+  await deletePartWorkflow(req.scope).run({ input: { id, identifierIds } });
+  await emitIndexChanges(req.scope, { deletedIdentifierIds: identifierIds });
 
   res.json({ id, object: 'part', deleted: true });
 }

@@ -16,6 +16,7 @@ import {
   readCarHit,
   seriesKey,
 } from '../lib/car-pages';
+import { groupBy } from '../lib/group-by';
 import { serbianScripts } from '../lib/serbian';
 import {
   catalogueModules,
@@ -103,24 +104,18 @@ const termsOf = (...texts: (string | null | undefined)[]): string[] =>
 const makeOf = ({ model }: VehicleRow) => model.chassis.series.make.slug;
 const seriesOf = ({ model }: VehicleRow) => model.chassis.series.id;
 
-const groupBy = (
+const groupsOf = (
   vehicles: VehicleRow[],
   key: (vehicle: VehicleRow) => string,
-) => {
-  const groups = new Map<string, VehicleRow[]>();
-  for (const vehicle of vehicles) {
-    groups.set(key(vehicle), [...(groups.get(key(vehicle)) ?? []), vehicle]);
-  }
-  return [...groups.values()];
-};
+) => [...groupBy(vehicles, key).values()];
 
 export function carsWithPages(vehicles: VehicleRow[], paged: Set<string>) {
-  const series = groupBy(vehicles, seriesOf).filter(([row]) =>
+  const series = groupsOf(vehicles, seriesOf).filter(([row]) =>
     paged.has(seriesOf(row)),
   );
   return {
-    makes: groupBy(series.flat(), makeOf)
-      .filter((rows) => makeHasPage(groupBy(rows, seriesOf).length))
+    makes: groupsOf(series.flat(), makeOf)
+      .filter((rows) => makeHasPage(groupsOf(rows, seriesOf).length))
       .map(([row]) => row),
     series,
   };
@@ -146,8 +141,17 @@ export function carDocuments(vehicles: VehicleRow[], pagedSeries: Set<string>) {
     const { make } = model.chassis.series;
     return termsOf(make.name, ...make.spellings.map(({ value }) => value));
   };
-  const carTerms = ({ model, engine }: VehicleRow) =>
-    termsOf(model.chassis.code, model.name, engine?.code, engine?.family);
+  const carTerms = (rows: VehicleRow[]) =>
+    termsOf(
+      ...new Set(
+        rows.flatMap(({ model, engine }) => [
+          model.chassis.code,
+          model.name,
+          engine?.code,
+          engine?.family,
+        ]),
+      ),
+    );
   const make = (row: VehicleRow) => makeCard(row.model.chassis.series.make);
   return [
     ...paged.makes.map((row) =>
@@ -171,7 +175,7 @@ export function carDocuments(vehicles: VehicleRow[], pagedSeries: Set<string>) {
             series.translations?.sr?.name,
             series.translations?.en?.name,
           ),
-          ...rows.flatMap(carTerms),
+          ...carTerms(rows),
         ],
         {
           make: make(row),
@@ -184,30 +188,14 @@ export function carDocuments(vehicles: VehicleRow[], pagedSeries: Set<string>) {
   ];
 }
 
-const VEHICLE_FIELDS = [
-  'id',
-  'engine.code',
-  'engine.family',
-  'model.name',
-  'model.chassis.code',
-  'model.chassis.series.id',
-  'model.chassis.series.name',
-  'model.chassis.series.translations',
-  'model.chassis.series.make.slug',
-  'model.chassis.series.make.name',
-  'model.chassis.series.make.spellings.value',
-];
-
-async function* seed({
-  container: { query },
-  catchup,
-}: SearchTypes.SearchSeedContext) {
+async function* seed({ catchup }: SearchTypes.SearchSeedContext) {
   if (catchup) {
     return;
   }
-  const [{ data: vehicles }, { paged }] = await Promise.all([
-    query.graph({ entity: 'vehicle', fields: VEHICLE_FIELDS }),
-    catalogueStructure(catalogueModules(container)),
+  const modules = catalogueModules(container);
+  const [vehicles, { paged }] = await Promise.all([
+    modules.catalog.catalogueCarRows(),
+    catalogueStructure(modules),
   ]);
   const documents = carDocuments(
     vehicles as VehicleRow[],

@@ -23,6 +23,8 @@ import { serbianScripts } from '../lib/serbian';
 import { type CarAddress, fittedCarKeys } from '../lib/car-pages';
 import { memoPartDemand } from '../lib/part-demand';
 import { partNumberKey } from '../modules/_shared/part-number-key';
+import { CATALOG_MODULE } from '../modules/catalog';
+import type CatalogModuleService from '../modules/catalog/service';
 import { PUBLISH_MODULE } from '../modules/publish';
 import type PublishModuleService from '../modules/publish/service';
 import {
@@ -59,6 +61,8 @@ type FacetFieldRow = { key: string; category_id: string; type: string };
 type FacetFields = Map<string | null, FacetFieldRow[]>;
 
 type OfferRow = PricedOfferRow & { part_identifier_id: string };
+
+type FitRow = { part_id: string; vehicle_id: string };
 
 type FitmentRow = { part_id: string; vehicle: CarAddress };
 
@@ -179,31 +183,34 @@ const toDocument = (
   };
 };
 
-const requiredCars = async (
-  query: SearchTypes.SearchIngestionContext['container']['query'],
+const fittedCarsOf = async (
   partIds: string[],
-): Promise<FitmentRow[]> => {
-  const fits = await appContainer
-    .resolve<PublishModuleService>(PUBLISH_MODULE)
-    .partRequirementFits(partIds);
-  if (!fits.length) return [];
-  const { data } = await query.graph({
-    entity: 'vehicle',
-    fields: [
-      'id',
-      'model.slug',
-      'model.chassis.series.name',
-      'model.chassis.series.make.slug',
-    ],
-    filters: { id: [...new Set(fits.map(({ vehicle_id }) => vehicle_id))] },
+): Promise<Map<string, FitmentRow[]>> => {
+  const catalog = appContainer.resolve<CatalogModuleService>(CATALOG_MODULE);
+  const [fitments, required] = await Promise.all([
+    catalog.fitmentRows({ part_id: partIds }),
+    appContainer
+      .resolve<PublishModuleService>(PUBLISH_MODULE)
+      .partRequirementFits(partIds),
+  ]);
+  const fits = [...(fitments as FitRow[]), ...required];
+  if (!fits.length) return new Map();
+  const vehicles = await catalog.vehicleRows({
+    id: [...new Set(fits.map(({ vehicle_id }) => vehicle_id))],
   });
   const cars = new Map(
-    (data as CarAddress[]).map((vehicle) => [vehicle.id, vehicle]),
+    (vehicles as unknown as CarAddress[]).map((vehicle) => [
+      vehicle.id,
+      vehicle,
+    ]),
   );
-  return fits.flatMap(({ part_id, vehicle_id }) => {
-    const vehicle = cars.get(vehicle_id);
-    return vehicle ? [{ part_id, vehicle }] : [];
-  });
+  return groupBy(
+    fits.flatMap(({ part_id, vehicle_id }) => {
+      const vehicle = cars.get(vehicle_id);
+      return vehicle ? [{ part_id, vehicle }] : [];
+    }),
+    ({ part_id }) => part_id,
+  );
 };
 
 export const partIdentifierSource = {
@@ -239,9 +246,8 @@ export const partIdentifierSource = {
       { data: siblings },
       { data: facetFields },
       { data: offers },
-      { data: fitments },
       { data: published },
-      required,
+      fittedCars,
       demand,
       supplierData,
     ] = await Promise.all([
@@ -268,32 +274,17 @@ export const partIdentifierSource = {
         filters: { part_identifier_id: rows.map(({ id }) => id) },
       }),
       container.query.graph({
-        entity: 'fitment',
-        fields: [
-          'part_id',
-          'vehicle.id',
-          'vehicle.model.slug',
-          'vehicle.model.chassis.series.name',
-          'vehicle.model.chassis.series.make.slug',
-        ],
-        filters: { part_id: partIds },
-      }),
-      container.query.graph({
         entity: 'published_number',
         fields: ['id', 'listed'],
         filters: { id: rows.map(({ id }) => id) },
       }),
-      requiredCars(container.query, partIds),
+      fittedCarsOf(partIds),
       memoPartDemand(appContainer),
       releasedSupplierData(
         appContainer.resolve<SupplierModuleService>(SUPPLIER_MODULE),
         rows.map(({ id }) => id),
       ),
     ]);
-    const fittedCars = groupBy(
-      [...(fitments as FitmentRow[]), ...required],
-      ({ part_id }) => part_id,
-    );
     const facetFieldsOf: FacetFields = groupBy(
       facetFields as FacetFieldRow[],
       ({ category_id }) => category_id,

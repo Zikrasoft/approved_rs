@@ -62,6 +62,56 @@ export const VEHICLE_ROWS = `
     and (:series::text[] is null or c.series_id = any(:series::text[]))
   order by v.id`;
 
+export type RequirementScope = {
+  engines?: string[];
+  vehicles?: string[];
+  models?: string[];
+};
+
+export const REQUIREMENT_PARTS = `
+  select distinct p.id from requirement r
+  join category_field f on f.id = r.field_id and f.deleted_at is null
+  join part p on p.category_id = f.category_id and p.deleted_at is null
+  where r.deleted_at is null and (
+    r.engine_id = any(:engines::text[])
+    or r.vehicle_id = any(:vehicles::text[])
+    or r.chassis_id in (
+      select m.chassis_id from vehicle_model m where m.id = any(:models::text[])
+      union select m.chassis_id from vehicle v
+      join vehicle_model m on m.id = v.model_id
+      where v.id = any(:vehicles::text[])))`;
+
+export const CATALOGUE_CAR_ROWS = `
+  with spellings as (
+    select sp.make_id,
+      json_agg(json_build_object('value', sp.value)) as spellings
+    from make_spelling sp
+    where sp.deleted_at is null
+    group by sp.make_id
+  )
+  select v.id,
+    case when e.id is null then null else json_build_object(
+      'code', e.code, 'family', e.family) end as engine,
+    json_build_object(
+      'name', m.name,
+      'chassis', json_build_object(
+        'code', c.code,
+        'series', json_build_object(
+          'id', s.id, 'name', s.name, 'translations', s.translations,
+          'make', json_build_object(
+            'slug', mk.slug, 'name', mk.name,
+            'spellings', coalesce(sp.spellings, '[]'))))
+    ) as model
+  from vehicle v
+  join vehicle_model m on m.id = v.model_id and m.deleted_at is null
+  join chassis c on c.id = m.chassis_id and c.deleted_at is null
+  join series s on s.id = c.series_id and s.deleted_at is null
+  join make mk on mk.id = s.make_id and mk.deleted_at is null
+  left join engine e on e.id = v.engine_id and e.deleted_at is null
+  left join spellings sp on sp.make_id = mk.id
+  where v.deleted_at is null
+  order by v.id`;
+
 export type PartPageRow = {
   id: string;
   type: string;
