@@ -1,7 +1,7 @@
 import type { AstroGlobal } from 'astro';
 import { paginate } from '@podbor/site-kit/pagination';
 import { loadCataloguePage, movedTo } from './cataloguePage';
-import { localeFrom } from '../i18n/config.ts';
+import { localeFrom } from '../i18n/config';
 import { PathBuilder } from './paths';
 
 export const MAKE_HUB_PAGE_SIZE = 48;
@@ -50,13 +50,11 @@ const OLD_CATEGORY_SLUGS = new Set([
   'body-parts',
 ]);
 
-export const isOldCategoryAddress = (segment: string): boolean =>
-  OLD_CATEGORY_SLUGS.has(segment);
-
 export const moveOldCategoryAddress = (
   astro: Pick<AstroGlobal, 'request' | 'url' | 'response' | 'params'>,
 ) => {
   const slug = astro.params.make ?? '';
+  if (!OLD_CATEGORY_SLUGS.has(slug)) return null;
   const locale = localeFrom(astro.url.pathname);
   return loadCataloguePage(
     astro,
