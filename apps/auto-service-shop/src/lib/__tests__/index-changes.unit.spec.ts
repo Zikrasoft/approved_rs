@@ -34,4 +34,23 @@ describe('emitIndexChanges', () => {
       { name: 'parts.part.changed', data: { part_ids: ['part_1'] } },
     ]);
   });
+
+  it('splits many changed Parts into events of one reindex batch each', async () => {
+    const { scope, emit } = scopeWith('ready');
+    const partIds = Array.from({ length: 600 }, (_, index) => `part_${index}`);
+
+    await emitIndexChanges(scope, { partIds });
+
+    const [[messages]] = emit.mock.calls;
+    expect(
+      messages.map(
+        ({ data }: { data: { part_ids: string[] } }) => data.part_ids.length,
+      ),
+    ).toEqual([250, 250, 100]);
+    expect(
+      messages.flatMap(
+        ({ data }: { data: { part_ids: string[] } }) => data.part_ids,
+      ),
+    ).toEqual(partIds);
+  });
 });

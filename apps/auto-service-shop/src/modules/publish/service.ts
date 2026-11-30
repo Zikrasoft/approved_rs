@@ -27,6 +27,7 @@ import {
   LISTED_VEHICLE_PARTS,
   PART_PAGE_COUNTS,
   PART_REQUIREMENT_FITS,
+  PARTS_EDITED_SINCE,
   PUBLISH_ALL,
   PUBLISHED_NUMBER_BY_SLUG,
   PUBLISHED_NUMBERS,
@@ -349,6 +350,17 @@ class PublishModuleService extends MedusaService({
       partIds,
     ]);
     return rows;
+  }
+
+  @InjectManager()
+  async partsEditedSince(
+    since: Date,
+    @MedusaContext() sharedContext: Context = {},
+  ): Promise<string[]> {
+    const { rows } = await runBoundSql(sharedContext, PARTS_EDITED_SINCE, {
+      since,
+    });
+    return idsOf(rows);
   }
 
   @InjectManager()

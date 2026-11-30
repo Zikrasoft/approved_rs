@@ -4,10 +4,12 @@ import type {
 } from '@medusajs/framework/types';
 import { Modules } from '@medusajs/framework/utils';
 
+import { chunksOf } from '../modules/_shared/chunks';
 import {
   PART_CHANGED_EVENT,
   PART_IDENTIFIER_INDEX,
   PART_IDENTIFIERS_DELETED_EVENT,
+  SEARCH_REINDEX_BATCH_SIZE,
 } from '../search/part-changed-event';
 
 export type IndexChanges = {
@@ -37,9 +39,10 @@ export async function emitIndexChanges(
           },
         ]
       : []),
-    ...(changed.length
-      ? [{ name: PART_CHANGED_EVENT, data: { part_ids: changed } }]
-      : []),
+    ...chunksOf(changed, SEARCH_REINDEX_BATCH_SIZE).map((part_ids) => ({
+      name: PART_CHANGED_EVENT,
+      data: { part_ids },
+    })),
   ];
   if (messages.length && !(await hasNoActiveVersion(scope))) {
     await scope

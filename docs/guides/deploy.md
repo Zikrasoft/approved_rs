@@ -1127,14 +1127,14 @@ Keys) and put it with the admin URL in `apps/auto-service-shop/.env.admin`
   [Backup and restore](#backup-and-restore)). The Droplet's paid backups are
   off to save cost: a lost instance is rebuilt with Terraform, `bootstrap-host.sh`
   and `restore.sh`.
-- **Typesense is not backed up.** Its index is derived from Postgres and rebuilt
-  by the nightly `reindex-search` job (ADR-0041), so after a restore search stays
-  empty until the next 04:00 Belgrade rebuild.
-  A rebuild reindexes in batches of 1000 (`reindex.batch_size` in
-  `medusa-config.ts`) and the Typesense client waits 60 s for a connection.
-  After the deploy that ships this, run a full rebuild once and write its
-  docs/s (documents indexed divided by the job's wall time in `docker compose
-logs medusa`) here. TODO: record the measured docs/s.
+- **Typesense is not backed up.** Its index is derived from Postgres and kept
+  current only by targeted reindexing: Publish, Imports, Offer and markup
+  changes, the Demand refresh and the admin's deletes each reindex the Parts
+  they touch. Nothing rebuilds it on a schedule, so after a restore rebuild it
+  once by hand:
+  `docker compose exec -T medusa node_modules/.bin/medusa exec ./src/scripts/publish-local.js`.
+  A rebuild reindexes in batches of 250 (`SEARCH_REINDEX_BATCH_SIZE`) and the
+  Typesense client waits 60 s for a connection.
 - Only Caddy is published outward: 80, 443, 443/udp. Grafana listens on
   `127.0.0.1:3000` only, for an SSH tunnel. Medusa, Postgres, Typesense, Loki
   and Alloy have no host ports; Postgres and Typesense sit on an internal network with no
@@ -1145,7 +1145,7 @@ logs medusa`) here. TODO: record the measured docs/s.
   the userland proxy back on, or every IPv6 client becomes the docker gateway's
   address.
 - Memory limits for 4 GB: medusa 1300m (a 1024 MB Node heap), typesense 640m
-  (room for the two collections of the nightly swap reindex),
+  (room for the two collections of a swap reindex),
   postgres 896m, caddy 160m (with the page cache, below), the three sites 160m each (a 112 MB Node heap),
   loki 192m, alloy 160m: 3828 MB for what always runs, under 3.75 GB, and
   grafana's 256m on demand only, 4084 MB with it, under the 4 GB of the host
@@ -1453,8 +1453,11 @@ number gets its CI value in that script. The non-obvious parts:
   retry, until `CATALOGUE_SHRINK_ALLOWED=true` sits in the shop's
   `.env` for one Publish; remove it afterwards. `publish` collects the
   change set: the freshly published numbers, the numbers whose `listed`
-  flipped, the Parts whose translations `translate` wrote and the numbers the
-  orphan `sweep` removed. Then it warms the shop's
+  flipped, the Parts whose translations `translate` wrote, every Part whose
+  catalogue rows (the Part, its numbers, Brand, Category, fields, Requirements,
+  Fitments, the cars it fits, its released supplier data) changed since the
+  last successful Publish's `reindexed_at`, and the numbers the orphan `sweep`
+  removed. Then it warms the shop's
   catalogue memo (the page list, counts and demand), so the renders after the
   purge read it ready. `reindex` is incremental: only
   the changed Parts go to `part_identifier` (the removed numbers are deleted
@@ -1931,11 +1934,6 @@ that would otherwise grow forever or hold personal data longer than needed:
   cleared 90 days after that lookup, its source and bot flag stay. The carlab.rs privacy page
   states this retention; change both together. The nightly dumps still hold a
   scrubbed VIN for up to 30 days (the off-site retention above).
-- **Search, rebuilt nightly** (`reindex-search`). The job wakes every hour
-  and at 04:00 Europe/Belgrade (summer time included) swaps both indexes,
-  `part_identifier` and `catalogue_car`, from scratch. It is the safety net
-  under the incremental Publish: anything an incremental change missed is
-  right by the next morning.
 - **Catalogue runs, 90 days** (`prune-catalogue-runs`, nightly). Finished import,
   Publish, deletion, merge and rename runs older than 90 days are deleted with
   their `report`, except the newest run of each kind per Supplier, which the

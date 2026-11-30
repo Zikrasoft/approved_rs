@@ -815,7 +815,7 @@ medusaIntegrationTestRunner({
           ]);
         });
 
-        it('names the swept numbers as deleted', async () => {
+        it('names the swept numbers as deleted, and reindexes the Part they leave', async () => {
           const { partId } = await numberedPart('CS 5');
           await catalog.addPartIdentifier(
             partId,
@@ -835,8 +835,46 @@ medusaIntegrationTestRunner({
           await publish();
 
           expect(searchIndex.changes).toEqual([
-            { partIds: [], deletedIdentifierIds: [gone.id] },
+            { partIds: [partId], deletedIdentifierIds: [gone.id] },
           ]);
+        });
+
+        it('adds every Part edited since the last Publish, a renamed Series reaching the Parts that fit it', async () => {
+          const edited = await numberedPart('CS 7');
+          const fitted = await numberedPart('CS 8');
+          const car = await createVehicleFixture(catalog, {
+            seriesName: 'CS Series',
+            modelSlug: 'cs-model',
+            chassisCode: 'CS1',
+          });
+          await catalog.createFitments({
+            part_id: fitted.partId,
+            vehicle_id: car.vehicle.id,
+          });
+          await settled();
+          await catalog.updateParts({
+            id: edited.partId,
+            attributes: { width: 3 },
+          });
+          await catalog.updateSeries({ id: car.series.id, name: 'CS Line' });
+
+          await publish();
+
+          expect(
+            searchIndex.changes.flatMap(({ partIds = [] }) => [...partIds]),
+          ).toEqual(expect.arrayContaining([edited.partId, fitted.partId]));
+        });
+
+        it('leaves out a Part edited before the last Publish', async () => {
+          const { partId } = await numberedPart('CS 9');
+          await catalog.updateParts({ id: partId, attributes: { width: 4 } });
+          await settled();
+
+          await publish();
+
+          expect(
+            searchIndex.changes.flatMap(({ partIds = [] }) => [...partIds]),
+          ).not.toContain(partId);
         });
 
         it('rebuilds the whole number index instead while it has no active version', async () => {
