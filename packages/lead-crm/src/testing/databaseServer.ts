@@ -4,6 +4,7 @@ import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import type { TestProject } from 'vitest/node';
 import { createCrmClient } from '../database.ts';
+import { orphanedProjects, TEST_PROJECT_PREFIX } from './orphanedProjects.ts';
 
 declare module 'vitest' {
   export interface ProvidedContext {
@@ -41,9 +42,48 @@ const run = (command: string, args: string[], env: NodeJS.ProcessEnv) =>
     stdio: ['ignore', 'ignore', 'inherit'],
   });
 
+const isAlive = (pid: number) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+};
+
+function removeOrphanedProjects() {
+  const projects = execFileSync(
+    'docker',
+    [
+      'ps',
+      '-a',
+      '--filter',
+      `label=com.docker.compose.project`,
+      '--format',
+      '{{.Label "com.docker.compose.project"}}',
+    ],
+    { encoding: 'utf8' },
+  ).split('\n');
+  for (const project of orphanedProjects(projects, isAlive)) {
+    const label = `label=com.docker.compose.project=${project}`;
+    const containers = execFileSync(
+      'docker',
+      ['ps', '-aq', '--filter', label],
+      { encoding: 'utf8' },
+    )
+      .split('\n')
+      .filter(Boolean);
+    if (containers.length) run('docker', ['rm', '-f', '-v', ...containers], {});
+    execFileSync('docker', ['network', 'prune', '-f', '--filter', label], {
+      stdio: 'ignore',
+    });
+  }
+}
+
 async function startServer(): Promise<{ url: string; stop: () => void }> {
+  removeOrphanedProjects();
   const port = await freePort();
-  const project = `crm-test-${process.pid}-${randomBytes(3).toString('hex')}`;
+  const project = `${TEST_PROJECT_PREFIX}-${process.pid}-${randomBytes(3).toString('hex')}`;
   const env = { CRM_TEST_DB_PORT: String(port) };
   const compose = ['compose', '-p', project, '-f', composeFile];
   const stop = () => run('docker', [...compose, 'down', '-v'], env);
