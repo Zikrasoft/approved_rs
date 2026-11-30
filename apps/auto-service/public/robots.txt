@@ -3,9 +3,8 @@ Allow: /
 Disallow: /api/
 Disallow: /keystatic/
 Disallow: /admin/
-Disallow: /*/parts/search?*facets=
-Disallow: /*/parts/search?*offset=
-Disallow: /*/parts/search?*range=
+Disallow: /*/parts/search
+Disallow: /*/parts/?
 
 User-agent: ClaudeBot
 User-agent: GPTBot
@@ -15,9 +14,8 @@ Allow: /
 Disallow: /api/
 Disallow: /keystatic/
 Disallow: /admin/
-Disallow: /*/parts/search?*facets=
-Disallow: /*/parts/search?*offset=
-Disallow: /*/parts/search?*range=
+Disallow: /*/parts/search
+Disallow: /*/parts/?
 
 Sitemap: https://carlab.rs/sitemap-index.xml
 Sitemap: https://carlab.rs/sitemap-catalogue.xml

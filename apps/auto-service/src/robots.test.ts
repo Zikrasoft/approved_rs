@@ -9,12 +9,37 @@ describe('robots.txt', () => {
     return lines.slice(start, end);
   };
 
-  it.each(['facets', 'offset', 'range'])(
-    'disallows faceted search through the %s parameter',
-    (parameter) => {
-      expect(lines).toContain(`Disallow: /*/parts/search?*${parameter}=`);
-    },
-  );
+  const disallowed = (path: string) =>
+    lines
+      .filter((line) => line.startsWith('Disallow: '))
+      .map((line) => line.slice('Disallow: '.length))
+      .some((rule) =>
+        new RegExp(
+          `^${rule.replaceAll(/[.?+]/g, '\\$&').replaceAll('*', '.*')}`,
+        ).test(path),
+      );
+
+  it.each([
+    '/ru/parts/search/?q=oil',
+    '/en/parts/search/?category=brakes&facets=brand%3Abosch',
+    '/sr/parts/search?q=oil',
+    '/ru/parts/?facets=brand%3AElring',
+    '/sr/parts/?offset=24',
+  ])('keeps crawlers off the uncached query page %s', (path) => {
+    expect(disallowed(path)).toBe(true);
+  });
+
+  it.each([
+    '/ru/parts/',
+    '/ru/parts/p/bmw-11428507683/',
+    '/sr/parts/c/brakes/',
+    '/ru/parts/bmw/3-series/oil-filters/',
+    '/en/parts/bmw/3-series/oil-filters/2/',
+    '/ru/parts/makes/',
+    '/ru/cars/bmw/',
+  ])('leaves the canonical page %s open', (path) => {
+    expect(disallowed(path)).toBe(false);
+  });
 
   it('slows the AI crawlers down and keeps the shared rules for them', () => {
     const shared = groupAfter('User-agent: *').slice(1);
