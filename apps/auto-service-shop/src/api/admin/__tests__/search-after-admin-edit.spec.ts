@@ -2,6 +2,7 @@ import { Modules } from '@medusajs/framework/utils';
 import { medusaIntegrationTestRunner } from '@medusajs/test-utils';
 
 import { createAdminAuth } from '../../../../integration-tests/adminAuth';
+import { untilPartsIndexLive } from '../../../../integration-tests/partsIndex';
 import { createVehicleFixture } from '../../../../integration-tests/vehicleFixture';
 import { CATALOG_MODULE } from '../../../modules/catalog';
 import type CatalogModuleService from '../../../modules/catalog/service';
@@ -76,6 +77,7 @@ medusaIntegrationTestRunner({
       };
 
       beforeAll(async () => {
+        await untilPartsIndexLive(getContainer());
         catalog = getContainer().resolve(CATALOG_MODULE);
         brandId = (await catalog.createBrands({ name: 'Varta', slug: 'varta' }))
           .id;

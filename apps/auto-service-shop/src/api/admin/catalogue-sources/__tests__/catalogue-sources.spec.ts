@@ -3,6 +3,7 @@ import { Modules } from '@medusajs/framework/utils';
 import { medusaIntegrationTestRunner } from '@medusajs/test-utils';
 
 import { createAdminAuth } from '../../../../../integration-tests/adminAuth';
+import { untilPartsIndexLive } from '../../../../../integration-tests/partsIndex';
 import { createVehicleFixture } from '../../../../../integration-tests/vehicleFixture';
 import { CATALOG_MODULE } from '../../../../modules/catalog';
 import type CatalogModuleService from '../../../../modules/catalog/service';
@@ -211,6 +212,7 @@ medusaIntegrationTestRunner({
           quantity: 1,
           source: 'tecdoc-requirements',
         });
+        await untilPartsIndexLive(getContainer());
         const emit = jest.spyOn(
           getContainer().resolve(Modules.EVENT_BUS),
           'emit',
@@ -230,6 +232,7 @@ medusaIntegrationTestRunner({
           vehicle_id: vehicle.id,
           source: 'tecdoc-fitments',
         });
+        await untilPartsIndexLive(getContainer());
         const emit = jest.spyOn(
           getContainer().resolve(Modules.EVENT_BUS),
           'emit',
