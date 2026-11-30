@@ -15,15 +15,10 @@ export async function DELETE(
 
   const catalog: CatalogModuleService = req.scope.resolve(CATALOG_MODULE);
 
-  const { field } = await catalog.retrieveRequirement(id, {
-    relations: ['field'],
-  });
+  await catalog.retrieveRequirement(id);
+  const partIds = await catalog.requirementPartIds({ ids: [id] });
   await catalog.deleteRequirements(id);
-  const parts = await catalog.listParts(
-    { category_id: field.category_id },
-    { select: ['id'], take: null },
-  );
-  await emitIndexChanges(req.scope, { partIds: parts.map(({ id }) => id) });
+  await emitIndexChanges(req.scope, { partIds });
 
   res.json({ id, object: 'requirement', deleted: true });
 }

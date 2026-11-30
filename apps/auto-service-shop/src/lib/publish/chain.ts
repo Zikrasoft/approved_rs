@@ -234,23 +234,24 @@ const publishChain = (scope: MedusaContainer) => {
     {
       name: 'reindex',
       run: async () => {
-        const since = await lastReindexAt(publish);
         reindexedAt = new Date();
         if (!(await search.partsIndexActive())) {
           await search.swap(PART_IDENTIFIER_INDEX);
           await search.swap(CATALOGUE_CAR_INDEX);
           return;
         }
-        const identifierParts = await partIdsOf(
-          scope,
-          identifiersToReindex(changes),
-        );
+        const [identifierParts, editedParts] = await Promise.all([
+          partIdsOf(scope, identifiersToReindex(changes)),
+          lastReindexAt(publish).then((since) =>
+            publish.partsEditedSince(since),
+          ),
+        ]);
         await search.changed({
           partIds: [
             ...new Set([
               ...identifierParts,
               ...changes.translatedParts,
-              ...(await publish.partsEditedSince(since)),
+              ...editedParts,
             ]),
           ],
           deletedIdentifierIds: changes.sweptIdentifiers,

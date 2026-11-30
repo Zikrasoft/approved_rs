@@ -1509,13 +1509,19 @@ class CatalogModuleService extends CatalogModuleBase {
 
   @InjectManager()
   async requirementPartIds(
-    { engines = [], vehicles = [], models = [] }: RequirementScope,
+    {
+      ids = [],
+      sources = [],
+      engines = [],
+      vehicles = [],
+      models = [],
+    }: RequirementScope,
     @MedusaContext() sharedContext: Context = {},
   ): Promise<string[]> {
     const { rows }: { rows: { id: string }[] } = await runBoundSql(
       sharedContext,
       REQUIREMENT_PARTS,
-      { engines, vehicles, models },
+      { ids, sources, engines, vehicles, models },
     );
     return rows.map(({ id }) => id);
   }
