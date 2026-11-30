@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const PART_IDENTIFIER_INDEX = 'part_identifier';
 
-export const SEARCH_REINDEX_BATCH_SIZE = 1000;
+export const SEARCH_REINDEX_BATCH_SIZE = 250;
 
 export const PART_CHANGED_EVENT = 'parts.part.changed';
 

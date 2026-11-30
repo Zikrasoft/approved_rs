@@ -49,6 +49,7 @@ import { adminError, alreadyExists } from '../_shared/admin-error';
 import { noteIdsOf, type RawSql } from './fitment-notes';
 import { runBoundSql } from '../_shared/bound-sql';
 import {
+  CATALOGUE_CAR_ROWS,
   FITMENT_ROWS,
   type FitmentFilter,
   PART_PAGE_ROWS,
@@ -1501,6 +1502,14 @@ class CatalogModuleService extends CatalogModuleBase {
   ): Promise<PartPageRow[]> {
     if (!ids.length) return [];
     const { rows } = await runBoundSql(sharedContext, PART_PAGE_ROWS, { ids });
+    return rows;
+  }
+
+  @InjectManager()
+  async catalogueCarRows(
+    @MedusaContext() sharedContext: Context = {},
+  ): Promise<Record<string, unknown>[]> {
+    const { rows } = await runBoundSql(sharedContext, CATALOGUE_CAR_ROWS);
     return rows;
   }
 
