@@ -140,6 +140,8 @@ cat >"$work/stub/Caddyfile" <<'STUB'
 	}
 	header @private Cache-Control "private, no-store"
 	header @public Cache-Control "public, s-maxage=86400, stale-while-revalidate=86400, stale-if-error=86400"
+	respond /ru/parts/p/broken/ "broken" 500
+	respond /ru/parts/p/busy/ "busy" 503
 	respond node
 }
 STUB
@@ -330,6 +332,14 @@ cached 'a junk preview cookie stays on the cache' '; hit;' carlab /ru/parts/p/a/
 cached 'an empty preview cookie stays on the cache' '; hit;' carlab /ru/parts/p/a/ -H 'Cookie: auto_service_shop_preview='
 cached 'a cookie that only starts with the token stays on the cache' '; hit;' carlab /ru/parts/p/a/ -H "Cookie: auto_service_shop_preview=${preview_token}x"
 cached 'the preview flag cookie alone does not' '; hit;' carlab /ru/parts/p/a/ -H 'Cookie: auto_service_shop_preview_on=1'
+fetch carlab /ru/parts/p/broken/ >/dev/null
+retry_after() {
+  sed -n 's/^retry-after: //Ip' "$work/headers.clean"
+}
+if [ "$(status_of)" = 503 ] && [ "$(retry_after)" = 60 ]; then echo 'ok - a node error on a catalogue page asks to come back in a minute'; else echo "not ok - a node error answered $(status_of), Retry-After '$(retry_after)'"; failures=$((failures + 1)); fi
+serves "node's own 503 reaches the visitor as it is" busy carlab /ru/parts/p/busy/
+fetch carlab /ru/parts/p/broken/ >/dev/null
+if [ "$(status_of)" = 503 ]; then echo 'ok - a node error is never stored'; else echo "not ok - a repeated node error answered $(status_of)"; failures=$((failures + 1)); fi
 cache_status carlab /ru/parts/p/private/ >/dev/null
 cached 'a private, no-store response is never stored' 'fwd=uri-miss; detail=NO-STORE-DIRECTIVE' carlab /ru/parts/p/private/
 for path in /llms.txt /sr/llms.txt /catalogue-build.json /sitemap-catalogue.xml /sitemap-catalogue-0.xml /ru/parts/; do
@@ -399,6 +409,16 @@ cached 'after the restart the cache starts cold' 'fwd=uri-miss; stored' carlab /
 docker stop "$net-site" >/dev/null
 cached 'a stopped upstream still gets the cached page' '; hit;' carlab /ru/parts/p/a/
 serves 'the cached page answers while node is down' node carlab /ru/parts/p/a/
-answers 'an uncached page fails while node is down' 502 carlab /ru/parts/p/b/
+fetch carlab /ru/parts/p/b/ >/dev/null
+retry() {
+  if [ "$(status_of)" = 503 ] && [ "$(sed -n 's/^retry-after: //Ip' "$work/headers.clean")" = 60 ] &&
+    [ "$(sed -n 's/^cache-control: //Ip' "$work/headers.clean")" = no-store ]; then
+    echo "ok - $1"
+  else
+    echo "not ok - $1 ($(head -n 1 "$work/headers.clean"))"
+    failures=$((failures + 1))
+  fi
+}
+retry 'an uncached catalogue page asks to come back in a minute while node is down'
 
 [ "$failures" -eq 0 ]

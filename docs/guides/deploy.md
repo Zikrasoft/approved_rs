@@ -1257,10 +1257,18 @@ logs medusa`) here. TODO: record the measured docs/s.
     1 GB to disk within a few thousand pages, and Otter, which keeps the
     bodies in memory, was OOM-killed at 256 MB before 40,000 pages.
   - **Stale copies.** While node is down, a page still within its
-    `s-maxage` is served from the cache as a hit. `simplefs` v0.0.20 drops a
-    body when its `s-maxage` runs out, so the page header sends neither
-    `stale-while-revalidate` nor `stale-if-error`. An expired or never-cached
-    page then gets what node gives, a 502 if node is down.
+    `s-maxage` is served from the cache as a hit. `simplefs` v0.0.23 (and
+    Otter) give the stored body the page's `s-maxage` as its own lifetime,
+    so Souin's `stale` setting keeps only the index entry and finds no body
+    to serve: checked on 2026-11-30 with `stale 1h` and a 2-second page, the
+    expired page went to node and node's 503 reached the visitor. The page
+    header therefore sends neither `stale-while-revalidate` nor
+    `stale-if-error`. An expired or never-cached catalogue page never gets a
+    bare 5xx: a 500, 502 or 504 from node, or node not answering at all,
+    becomes `503` with `Retry-After: 60` and `Cache-Control: no-store`, which
+    crawlers read as "come back" rather than a broken page. Node's own 503
+    (the shop failing or silent past 10 s on a Part, Series or Series
+    Category page, 30 s on a hub) already carries the same header.
   - **404.** A catalogue 404 carries `public, s-maxage=600`, not the day-long
     page header, so a Part published after a visit opens within 10 minutes.
   - **Purge.** `deploy-site.sh auto-service <release>` empties the whole
