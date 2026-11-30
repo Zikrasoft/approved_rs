@@ -38,15 +38,16 @@ async function deleteSource(req: AuthenticatedMedusaRequest, source: string) {
     { source },
     { select: ['id', 'part_id'], take: null },
   );
-  const identifierIds = identifiers.map(({ id }) => id);
+  const fitments = await catalog.listFitments(
+    { source },
+    { select: ['part_id'], take: null },
+  );
   const deleted = await catalog.deleteRowsBySource(source);
   await sweepOrphans(req.scope);
-  if (identifierIds.length) {
-    await emitIndexChanges(req.scope, {
-      deletedIdentifierIds: identifierIds,
-      partIds: identifiers.map(({ part_id }) => part_id),
-    });
-  }
+  await emitIndexChanges(req.scope, {
+    deletedIdentifierIds: identifiers.map(({ id }) => id),
+    partIds: [...identifiers, ...fitments].map(({ part_id }) => part_id),
+  });
   const supplier = await suppliers.supplierByKey(source);
   if (supplier?.import_enabled) {
     await suppliers.updateSuppliers({

@@ -1129,8 +1129,8 @@ Keys) and put it with the admin URL in `apps/auto-service-shop/.env.admin`
   and `restore.sh`.
 - **Typesense is not backed up.** Its index is derived from Postgres and kept
   current only by targeted reindexing: Publish, Imports, Offer and markup
-  changes, the Demand refresh and the admin's deletes each reindex the Parts
-  they touch. Nothing rebuilds it on a schedule, so after a restore rebuild it
+  changes, the Demand refresh, the admin's deletes and its engine and car
+  edits each reindex the Parts they touch. Nothing rebuilds it on a schedule, so after a restore rebuild it
   once by hand:
   `docker compose exec -T medusa node_modules/.bin/medusa exec ./src/scripts/publish-local.js`.
   A rebuild reindexes in batches of 250 (`SEARCH_REINDEX_BATCH_SIZE`) and the

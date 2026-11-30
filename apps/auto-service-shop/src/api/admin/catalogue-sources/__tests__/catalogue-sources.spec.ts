@@ -3,6 +3,7 @@ import { Modules } from '@medusajs/framework/utils';
 import { medusaIntegrationTestRunner } from '@medusajs/test-utils';
 
 import { createAdminAuth } from '../../../../../integration-tests/adminAuth';
+import { createVehicleFixture } from '../../../../../integration-tests/vehicleFixture';
 import { CATALOG_MODULE } from '../../../../modules/catalog';
 import type CatalogModuleService from '../../../../modules/catalog/service';
 import { PUBLISH_MODULE } from '../../../../modules/publish';
@@ -167,6 +168,35 @@ medusaIntegrationTestRunner({
           results: [],
           count: 0,
         });
+      });
+
+      it("reindexes another source's Part whose Fitments the deleted source brought", async () => {
+        const [oil] = await catalog.listParts({ name: 'Oil filter' });
+        const { vehicle } = await createVehicleFixture(catalog);
+        await catalog.createFitments({
+          part_id: oil.id,
+          vehicle_id: vehicle.id,
+          source: 'tecdoc-fitments',
+        });
+        const emit = jest.spyOn(
+          getContainer().resolve(Modules.EVENT_BUS),
+          'emit',
+        );
+
+        await remove('tecdoc-fitments');
+
+        expect(
+          emit.mock.calls.flatMap(([messages]) =>
+            [messages]
+              .flat()
+              .flatMap(({ name, data }) =>
+                name === 'parts.part.changed'
+                  ? (data as { part_ids: string[] }).part_ids
+                  : [],
+              ),
+          ),
+        ).toEqual([oil.id]);
+        emit.mockRestore();
       });
     });
   },

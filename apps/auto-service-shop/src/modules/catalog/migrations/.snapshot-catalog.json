@@ -5354,6 +5354,15 @@
           "expression": "CREATE INDEX IF NOT EXISTS \"IDX_fitment_source\" ON \"fitment\" (\"source\") WHERE deleted_at IS NULL"
         },
         {
+          "keyName": "IDX_fitment_updated_at",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_fitment_updated_at\" ON \"fitment\" (\"updated_at\") WHERE deleted_at IS NULL"
+        },
+        {
           "keyName": "fitment_pkey",
           "columnNames": ["id"],
           "composite": false,

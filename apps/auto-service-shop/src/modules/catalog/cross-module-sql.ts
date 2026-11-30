@@ -317,8 +317,7 @@ export const ORPHAN_SWEEPS = [
    and not exists (select 1 from vehicle v where v.id = l.vehicle_id and v.deleted_at is null)`,
 ];
 
-const touched = (table: string) =>
-  `(${table}.updated_at > :since or ${table}.deleted_at > :since)`;
+const touched = (table: string) => `${table}.updated_at > :since`;
 
 export const PARTS_EDITED_SINCE = `
   with cars as (
@@ -343,7 +342,8 @@ export const PARTS_EDITED_SINCE = `
   union select pi.part_id from part_identifier pi
   join brand b on b.id = pi.brand_id
   where ${touched('b')}
-  union select f.part_id from fitment f where ${touched('f')}
+  union select f.part_id from fitment f
+  where f.deleted_at is null and ${touched('f')}
   union select f.part_id from fitment f
   where f.vehicle_id in (select id from cars)
   union select pi.part_id from staged_record sr

@@ -51,6 +51,8 @@ import { runBoundSql } from '../_shared/bound-sql';
 import {
   CATALOGUE_CAR_ROWS,
   FITMENT_ROWS,
+  REQUIREMENT_PARTS,
+  type RequirementScope,
   type FitmentFilter,
   PART_PAGE_ROWS,
   type PartPageRow,
@@ -1503,6 +1505,19 @@ class CatalogModuleService extends CatalogModuleBase {
     if (!ids.length) return [];
     const { rows } = await runBoundSql(sharedContext, PART_PAGE_ROWS, { ids });
     return rows;
+  }
+
+  @InjectManager()
+  async requirementPartIds(
+    { engines = [], vehicles = [], models = [] }: RequirementScope,
+    @MedusaContext() sharedContext: Context = {},
+  ): Promise<string[]> {
+    const { rows }: { rows: { id: string }[] } = await runBoundSql(
+      sharedContext,
+      REQUIREMENT_PARTS,
+      { engines, vehicles, models },
+    );
+    return rows.map(({ id }) => id);
   }
 
   @InjectManager()
