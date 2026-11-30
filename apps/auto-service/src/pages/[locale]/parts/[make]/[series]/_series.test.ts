@@ -6,6 +6,7 @@ import {
   wirePage,
   respond,
   setShop,
+  silentShop,
   SHOP_PREVIEW_TOKEN,
   stubShop,
 } from '@/components/renderAstro';
@@ -15,7 +16,7 @@ import SeriesPage from './index.astro';
 const copy = content('ru').partsSearch;
 const hubCopy = content('ru').partsCar.hubs.model;
 
-const PUBLIC_PAGE = 'public, s-maxage=86400';
+const PUBLIC_PAGE = 'public, s-maxage=604800';
 const NOT_FOUND_PAGE = 'public, s-maxage=600';
 
 const oilFilters = {
@@ -222,6 +223,20 @@ describe('the Series page rendered on demand', () => {
     expect(response.status).toBe(503);
     expect(response.headers.get('retry-after')).toBe('60');
     expect(response.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('asks the visitor to retry after 10 seconds of a shop that does not answer', async () => {
+    setShop(false);
+    const shop = silentShop();
+    const response = await respond(
+      SeriesPage,
+      new Request('https://carlab.rs/ru/parts/bmw/3-series/'),
+      { params: { locale: 'ru', make: 'bmw', series: '3-series' } },
+    );
+
+    expect(shop.deadlines()).toEqual([10_000]);
+    expect(response.status).toBe(503);
+    expect(response.headers.get('retry-after')).toBe('60');
   });
 
   it('keeps a preview visitor out of the cache and asks the shop for prices', async () => {

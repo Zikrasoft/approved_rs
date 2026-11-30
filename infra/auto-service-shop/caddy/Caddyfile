@@ -111,6 +111,12 @@ http://:2020 {
 	}
 }
 
+(come-back) {
+	header Retry-After 60
+	header Cache-Control no-store
+	respond 503
+}
+
 (node) {
 	reverse_proxy site-{args[0]}:4321 {
 		header_up X-Request-Id {http.request.uuid}
@@ -170,7 +176,17 @@ http://:2020 {
 	}
 	handle @catalogue {
 		cache
-		import node auto-service
+		reverse_proxy site-auto-service:4321 {
+			header_up X-Request-Id {http.request.uuid}
+			@failed status 500 502 504
+			handle_response @failed {
+				import come-back
+			}
+		}
+	}
+
+	handle_errors 502 504 {
+		import come-back
 	}
 }
 

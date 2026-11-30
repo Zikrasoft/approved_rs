@@ -233,7 +233,9 @@ a commit but cannot run the review itself.
 
 **Writing or changing a migration in `apps/auto-service-shop`:** read
 [docs/guides/shop-migrations.md](docs/guides/shop-migrations.md). Every shop
-migration is **additive**; the `shop-drift` job runs `.github/scripts/shop-migration-drift.sh`
+migration is **additive**, never folded or edited once committed, and the
+production database is never recreated, whatever `SHOP_OPEN` (the sales flag)
+says; the `shop-drift` job runs `.github/scripts/shop-migration-drift.sh`
 and `.github/scripts/migrations-frozen.sh` against the
 `apps/auto-service-shop/migrations.sha256` manifest.
 

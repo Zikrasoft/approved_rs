@@ -12,7 +12,7 @@ import ListingPager from '@/components/ListingPager.astro';
 import { localeFrom } from '@/i18n/config';
 import { content } from '@/i18n/content';
 import { carName, seriesName, vehicleVariant } from '@/utils/carName';
-import { loadCataloguePage } from '@/utils/cataloguePage';
+import { LEAF_PAGE_TIMEOUT_MS, loadCataloguePage } from '@/utils/cataloguePage';
 import { keySpecs } from '@/utils/attributeRows';
 import { paragraphs } from '@podbor/site-kit';
 import { PathBuilder } from '@/utils/paths';
@@ -37,6 +37,14 @@ const loaded = await loadCataloguePage(
         )
       : null;
     return found?.page === requested ? found : null;
+  },
+  {
+    timeoutMs: LEAF_PAGE_TIMEOUT_MS,
+    goneTo: PathBuilder.partsSeries(
+      localeFrom(Astro.url.pathname),
+      Astro.params.make ?? '',
+      Astro.params.series ?? '',
+    ),
   },
 );
 if (loaded instanceof Response) return loaded;

@@ -32,6 +32,6 @@ const Fitment = model
     },
     { name: 'fitment_quantity_positive', expression: 'quantity > 0' },
   ])
-  .indexes([{ on: ['source'] }]);
+  .indexes([{ on: ['source'] }, { on: ['updated_at'] }]);
 
 export default Fitment;

@@ -3,7 +3,6 @@ import { content } from '@/i18n/content';
 import {
   isOrange,
   orangeIn,
-  parseHtml,
   render,
   respond,
   setShop,
@@ -137,7 +136,7 @@ describe('the parts hub', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe(
-      'public, s-maxage=86400',
+      'public, s-maxage=604800',
     );
   });
 
@@ -151,17 +150,16 @@ describe('the parts hub', () => {
     expect(response.headers.get('cache-control')).toBe('private, no-store');
   });
 
-  it('still opens, uncached, while the shop cannot give the hub', async () => {
+  it('asks the visitor to come back in a minute, uncached, while the shop cannot give the hub', async () => {
     setShop(false);
     shop.hub = false;
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     const response = await hubResponse();
-    const root = parseHtml(await response.text());
 
-    expect(response.status).toBe(200);
-    expect(response.headers.get('cache-control')).toBeNull();
-    expect(root.querySelector('a.card')).toBeNull();
+    expect(response.status).toBe(503);
+    expect(response.headers.get('retry-after')).toBe('60');
+    expect(response.headers.get('cache-control')).toBe('no-store');
   });
 
   it('still opens, uncached, while the search is down', async () => {

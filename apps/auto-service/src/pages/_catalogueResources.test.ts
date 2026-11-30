@@ -17,7 +17,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const PUBLIC_PAGE = 'public, s-maxage=86400';
+const PUBLIC_PAGE = 'public, s-maxage=604800';
 
 const pageList = (parts: number): CataloguePageList => ({
   parts: Array.from({ length: parts }, (_, index) => ({

@@ -69,7 +69,7 @@ const withParts = (...entries: MakeParts[]) => {
   held = entries;
 };
 
-const PUBLIC_PAGE = 'public, s-maxage=86400';
+const PUBLIC_PAGE = 'public, s-maxage=604800';
 const NOT_FOUND_PAGE = 'public, s-maxage=600';
 
 const shop = stubShopOf(() => held);

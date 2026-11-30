@@ -2,8 +2,10 @@
 export const prerender = false;
 
 import MakeHubPage from '@/components/MakeHubPage.astro';
-import { loadMakeHub } from '@/utils/makeHub';
+import { loadMakeHub, moveOldCategoryAddress } from '@/utils/makeHub';
 
+const moved = await moveOldCategoryAddress(Astro);
+if (moved) return moved;
 const hub = await loadMakeHub(Astro, 1);
 if (hub instanceof Response) return hub;
 ---

@@ -14,6 +14,7 @@ import {
   LISTED_VEHICLE_PARTS,
   ORPHAN_SWEEPS,
   PART_REQUIREMENT_FITS,
+  PARTS_EDITED_SINCE,
   PUBLISH_ALL,
   PUBLISHED_PAGE,
   REFRESH_LISTED,
@@ -46,6 +47,7 @@ const STATEMENTS: [string, string, Knex.RawBinding[] | Knex.ValueDict][] = [
     { parts: [], only: null },
   ],
   ['PART_REQUIREMENT_FITS', PART_REQUIREMENT_FITS, [[]]],
+  ['PARTS_EDITED_SINCE', PARTS_EDITED_SINCE, { since: new Date(0) }],
   ['UNRESOLVED_VIN_CODES', UNRESOLVED_VIN_CODES, [[], true, 0, 10]],
   ...ORPHAN_SWEEPS.map((sql, index): [string, string, Knex.RawBinding[]] => [
     `ORPHAN_SWEEPS[${index}]`,

@@ -1,7 +1,13 @@
+import { content } from '../i18n/content';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CataloguePartsHub, Category } from '@podbor/catalog-contract';
 import type { Catalogue } from './cataloguePage';
-import { EMPTY_PARTS_HUB, loadPartsHub, partsHubOf } from './partsHub';
+import {
+  EMPTY_PARTS_HUB,
+  loadPartsHub,
+  partsHubOf,
+  type PartsHub,
+} from './partsHub';
 
 const category = (slug: string): Category =>
   ({
@@ -119,12 +125,12 @@ describe('loadPartsHub', () => {
   it('loads the hub and caches the page publicly when the browse found something', async () => {
     const astro = page();
 
-    const hub = await loadPartsHub(astro, loaded, true);
+    const hub = (await loadPartsHub(astro, loaded, true)) as PartsHub;
 
     expect(hub.makes).toEqual([{ slug: 'bmw', name: 'BMW' }]);
     expect(hub.categories.map(({ slug }) => slug)).toEqual(['brakes']);
     expect(astro.response.headers.get('cache-control')).toBe(
-      'public, s-maxage=86400',
+      'public, s-maxage=604800',
     );
   });
 
@@ -134,7 +140,7 @@ describe('loadPartsHub', () => {
     await loadPartsHub(astro, loaded, Promise.resolve(true));
 
     expect(astro.response.headers.get('cache-control')).toBe(
-      'public, s-maxage=86400',
+      'public, s-maxage=604800',
     );
   });
 
@@ -146,7 +152,7 @@ describe('loadPartsHub', () => {
     expect(astro.response.headers.get('cache-control')).toBeNull();
   });
 
-  it('falls back to the empty hub, uncached, when the shop fails', async () => {
+  it('asks the visitor to come back in a minute, uncached, when the shop fails', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     const astro = page();
 
@@ -158,8 +164,12 @@ describe('loadPartsHub', () => {
       true,
     );
 
-    expect(hub).toBe(EMPTY_PARTS_HUB);
-    expect(astro.response.headers.get('cache-control')).toBeNull();
+    expect(hub).toBeInstanceOf(Response);
+    const failed = hub as Response;
+    expect(failed.status).toBe(503);
+    expect(failed.headers.get('retry-after')).toBe('60');
+    expect(failed.headers.get('cache-control')).toBe('no-store');
+    expect(await failed.text()).toBe(content('sr').shopCart.fallbackHeading);
     expect(logged).toHaveBeenCalledWith('parts hub failed', 'Error: shop down');
   });
 

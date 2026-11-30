@@ -34,19 +34,23 @@ export async function DELETE(
 async function deleteSource(req: AuthenticatedMedusaRequest, source: string) {
   const catalog: CatalogModuleService = req.scope.resolve(CATALOG_MODULE);
   const suppliers: SupplierModuleService = req.scope.resolve(SUPPLIER_MODULE);
-  const identifiers = await catalog.listPartIdentifiers(
-    { source },
-    { select: ['id', 'part_id'], take: null },
-  );
-  const identifierIds = identifiers.map(({ id }) => id);
+  const [identifiers, fitments, required] = await Promise.all([
+    catalog.listPartIdentifiers(
+      { source },
+      { select: ['id', 'part_id'], take: null },
+    ),
+    catalog.listFitments({ source }, { select: ['part_id'], take: null }),
+    catalog.requirementPartIds({ sources: [source] }),
+  ]);
   const deleted = await catalog.deleteRowsBySource(source);
   await sweepOrphans(req.scope);
-  if (identifierIds.length) {
-    await emitIndexChanges(req.scope, {
-      deletedIdentifierIds: identifierIds,
-      partIds: identifiers.map(({ part_id }) => part_id),
-    });
-  }
+  await emitIndexChanges(req.scope, {
+    deletedIdentifierIds: identifiers.map(({ id }) => id),
+    partIds: [
+      ...[...identifiers, ...fitments].map(({ part_id }) => part_id),
+      ...required,
+    ],
+  });
   const supplier = await suppliers.supplierByKey(source);
   if (supplier?.import_enabled) {
     await suppliers.updateSuppliers({

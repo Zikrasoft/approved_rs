@@ -74,6 +74,11 @@ medusaIntegrationTestRunner({
           id: x3N47.model.id,
           name: 'X3 2.0d',
         });
+        await catalog.createMakeSpellings({
+          make_id: x3N47.make.id,
+          supplier_id: 'demo-intercars',
+          value: 'Bayerische Motoren Werke',
+        });
         const x3M47 = await createVehicleFixture(catalog, {
           typeCode: 'PA91',
           seriesName: 'X3',
@@ -195,6 +200,10 @@ medusaIntegrationTestRunner({
 
       it('finds a Make by its name, ahead of its Series', async () => {
         expect((await cars('bmw'))[0]).toBe('make:bmw');
+      });
+
+      it('finds a Make by a supplier spelling of its name', async () => {
+        expect((await cars('bayerische'))[0]).toBe('make:bmw');
       });
 
       it('finds a Series by make and model', async () => {

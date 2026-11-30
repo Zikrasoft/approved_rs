@@ -91,12 +91,13 @@ const tables: Record<string, Record<string, unknown>[]> = {
   ),
   fitment: Array.from({ length: PARTS }, (_, number) => ({
     part_id: `part_${number}`,
-    vehicle: {
-      id: `veh_${number % 9}`,
-      model: {
-        slug: `model-${number % 9}`,
-        chassis: { series: { name: `S${number % 4}`, make: { slug: 'make' } } },
-      },
+    vehicle_id: `veh_${number % 9}`,
+  })),
+  vehicle: Array.from({ length: 9 }, (_, number) => ({
+    id: `veh_${number}`,
+    model: {
+      slug: `model-${number}`,
+      chassis: { series: { name: `S${number % 4}`, make: { slug: 'make' } } },
     },
   })),
   published_number: rows.flatMap(({ id }, index) =>
@@ -141,20 +142,32 @@ const STAGED = rows.flatMap(({ id }, index) =>
     : [],
 );
 
-mockResolve.mockImplementation((name: string) =>
-  name === 'publish'
-    ? { partRequirementFits: async () => [] }
-    : {
-        listStagedRecords: async ({
-          part_identifier_id,
-        }: {
-          part_identifier_id: string[];
-        }) =>
-          STAGED.filter((record) =>
-            part_identifier_id.includes(record.part_identifier_id),
-          ),
-      },
-);
+const modules: Record<string, object> = {
+  catalog: {
+    fitmentRows: async ({ part_id }: { part_id: string[] }) =>
+      tables.fitment.filter((row) => inFilter(part_id, String(row.part_id))),
+    vehicleRows: async ({ id }: { id: string[] }) =>
+      tables.vehicle.filter((row) => inFilter(id, String(row.id))),
+  },
+  publish: {
+    partRequirementFits: async (partIds: string[]) =>
+      partIds.includes('part_1')
+        ? [{ part_id: 'part_1', vehicle_id: 'veh_5' }]
+        : [],
+  },
+  supplier: {
+    listStagedRecords: async ({
+      part_identifier_id,
+    }: {
+      part_identifier_id: string[];
+    }) =>
+      STAGED.filter((record) =>
+        part_identifier_id.includes(record.part_identifier_id),
+      ),
+  },
+};
+
+mockResolve.mockImplementation((name: string) => modules[name]);
 
 for (const [index, { id }] of rows.entries()) {
   if (index % 5) mockDemand.set(id, { score: index });
@@ -196,10 +209,24 @@ describe('the part_identifier index transform', () => {
       demand: 1,
     });
   });
+
+  it('gives a document the cars of its fitments and its requirement fits', async () => {
+    const [, second] = await documentsInBatches(1000);
+    expect(second).toMatchObject({
+      cars: [
+        'make:make',
+        'series:make/s1',
+        'model:make/model-1',
+        'vehicle:veh_1',
+        'model:make/model-5',
+        'vehicle:veh_5',
+      ],
+    });
+  });
 });
 
 describe('the part_identifier seed', () => {
-  it('reads the catalogue in pages of 1000 rows, the module reindex batch', async () => {
+  it('reads the catalogue in pages of 250 rows, the module reindex batch', async () => {
     const takes: number[] = [];
     const graph = async ({ pagination }: { pagination: { take: number } }) => {
       takes.push(pagination.take);
@@ -215,6 +242,6 @@ describe('the part_identifier seed', () => {
     }
 
     expect(batches).toEqual([]);
-    expect(takes).toEqual([1000]);
+    expect(takes).toEqual([250]);
   });
 });

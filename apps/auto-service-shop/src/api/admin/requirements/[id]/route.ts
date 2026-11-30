@@ -5,6 +5,7 @@ import type {
 
 import { CATALOG_MODULE } from '../../../../modules/catalog';
 import type CatalogModuleService from '../../../../modules/catalog/service';
+import { emitIndexChanges } from '../../../../lib/index-changes';
 
 export async function DELETE(
   req: AuthenticatedMedusaRequest,
@@ -15,7 +16,9 @@ export async function DELETE(
   const catalog: CatalogModuleService = req.scope.resolve(CATALOG_MODULE);
 
   await catalog.retrieveRequirement(id);
+  const partIds = await catalog.requirementPartIds({ ids: [id] });
   await catalog.deleteRequirements(id);
+  await emitIndexChanges(req.scope, { partIds });
 
   res.json({ id, object: 'requirement', deleted: true });
 }

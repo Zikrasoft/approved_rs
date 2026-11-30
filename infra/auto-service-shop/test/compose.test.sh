@@ -139,7 +139,9 @@ cat >"$work/stub/Caddyfile" <<'STUB'
 		not path /ru/parts/p/private/
 	}
 	header @private Cache-Control "private, no-store"
-	header @public Cache-Control "public, s-maxage=86400, stale-while-revalidate=86400, stale-if-error=86400"
+	header @public Cache-Control "public, s-maxage=604800"
+	respond /ru/parts/p/broken/ "broken" 500
+	respond /ru/parts/p/busy/ "busy" 503
 	respond node
 }
 STUB
@@ -293,6 +295,18 @@ serves 'approved.rs leaves a legacy URL to node, whose middleware owns every red
 status_of() {
   sed -n '1s/^HTTP[^ ]* \([0-9]*\).*/\1/p' "$work/headers.clean"
 }
+comes_back() {
+  name=$1
+  shift
+  fetch "$@" >/dev/null
+  got="$(status_of) $(sed -n 's/^retry-after: //Ip' "$work/headers.clean") $(sed -n 's/^cache-control: //Ip' "$work/headers.clean")"
+  if [ "$got" = '503 60 no-store' ]; then
+    echo "ok - $name"
+  else
+    echo "not ok - $name (got '$got')"
+    failures=$((failures + 1))
+  fi
+}
 fetch carlab '/_image?href=/x.png' >/dev/null
 if [ "$(status_of)" = 404 ]; then echo 'ok - the unused image endpoint is closed'; else echo "not ok - /_image answered $(status_of)"; failures=$((failures + 1)); fi
 fetch www.carlab '/ru/?a=1' >/dev/null
@@ -330,6 +344,9 @@ cached 'a junk preview cookie stays on the cache' '; hit;' carlab /ru/parts/p/a/
 cached 'an empty preview cookie stays on the cache' '; hit;' carlab /ru/parts/p/a/ -H 'Cookie: auto_service_shop_preview='
 cached 'a cookie that only starts with the token stays on the cache' '; hit;' carlab /ru/parts/p/a/ -H "Cookie: auto_service_shop_preview=${preview_token}x"
 cached 'the preview flag cookie alone does not' '; hit;' carlab /ru/parts/p/a/ -H 'Cookie: auto_service_shop_preview_on=1'
+comes_back 'a node error on a catalogue page asks to come back in a minute' carlab /ru/parts/p/broken/
+serves "node's own 503 reaches the visitor as it is" busy carlab /ru/parts/p/busy/
+comes_back 'a node error is never stored' carlab /ru/parts/p/broken/
 cache_status carlab /ru/parts/p/private/ >/dev/null
 cached 'a private, no-store response is never stored' 'fwd=uri-miss; detail=NO-STORE-DIRECTIVE' carlab /ru/parts/p/private/
 for path in /llms.txt /sr/llms.txt /catalogue-build.json /sitemap-catalogue.xml /sitemap-catalogue-0.xml /ru/parts/; do
@@ -399,6 +416,6 @@ cached 'after the restart the cache starts cold' 'fwd=uri-miss; stored' carlab /
 docker stop "$net-site" >/dev/null
 cached 'a stopped upstream still gets the cached page' '; hit;' carlab /ru/parts/p/a/
 serves 'the cached page answers while node is down' node carlab /ru/parts/p/a/
-answers 'an uncached page fails while node is down' 502 carlab /ru/parts/p/b/
+comes_back 'an uncached catalogue page asks to come back in a minute while node is down' carlab /ru/parts/p/b/
 
 [ "$failures" -eq 0 ]

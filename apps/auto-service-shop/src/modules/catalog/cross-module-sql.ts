@@ -316,3 +316,37 @@ export const ORPHAN_SWEEPS = [
   `update vin_lookup l set vehicle_id = null where vehicle_id is not null
    and not exists (select 1 from vehicle v where v.id = l.vehicle_id and v.deleted_at is null)`,
 ];
+
+const touched = (table: string) => `${table}.updated_at > :since`;
+
+export const PARTS_EDITED_SINCE = `
+  with cars as (
+    select v.id from vehicle v
+    join vehicle_model m on m.id = v.model_id
+    join chassis c on c.id = m.chassis_id
+    join series s on s.id = c.series_id
+    join make mk on mk.id = s.make_id
+    where ${touched('v')} or ${touched('m')} or ${touched('c')}
+      or ${touched('s')} or ${touched('mk')}
+  ), categories as (
+    select c.id from category c where ${touched('c')}
+    union select f.category_id from category_field f where ${touched('f')}
+    union select f.category_id from requirement r
+    join category_field f on f.id = r.field_id
+    where ${touched('r')}
+  )
+  select p.id from part p where ${touched('p')}
+  union select p.id from part p
+  where p.category_id in (select id from categories)
+  union select pi.part_id from part_identifier pi where ${touched('pi')}
+  union select pi.part_id from part_identifier pi
+  join brand b on b.id = pi.brand_id
+  where ${touched('b')}
+  union select f.part_id from fitment f
+  where f.deleted_at is null and ${touched('f')}
+  union select f.part_id from fitment f
+  where f.vehicle_id in (select id from cars)
+  union select pi.part_id from staged_record sr
+  join part_identifier pi on pi.id = sr.part_identifier_id
+  join supplier su on su.id = sr.supplier_id
+  where ${touched('sr')} or ${touched('su')}`;

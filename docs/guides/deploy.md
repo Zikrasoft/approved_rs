@@ -1127,14 +1127,14 @@ Keys) and put it with the admin URL in `apps/auto-service-shop/.env.admin`
   [Backup and restore](#backup-and-restore)). The Droplet's paid backups are
   off to save cost: a lost instance is rebuilt with Terraform, `bootstrap-host.sh`
   and `restore.sh`.
-- **Typesense is not backed up.** Its index is derived from Postgres and rebuilt
-  by the nightly `reindex-search` job (ADR-0041), so after a restore search stays
-  empty until the next 04:00 Belgrade rebuild.
-  A rebuild reindexes in batches of 1000 (`reindex.batch_size` in
-  `medusa-config.ts`) and the Typesense client waits 60 s for a connection.
-  After the deploy that ships this, run a full rebuild once and write its
-  docs/s (documents indexed divided by the job's wall time in `docker compose
-logs medusa`) here. TODO: record the measured docs/s.
+- **Typesense is not backed up.** Its index is derived from Postgres and kept
+  current only by targeted reindexing: Publish, Imports, Offer and markup
+  changes, the Demand refresh, the admin's deletes and its engine and car
+  edits each reindex the Parts they touch. Nothing rebuilds it on a schedule, so after a restore rebuild it
+  once by hand:
+  `docker compose exec -T medusa node_modules/.bin/medusa exec ./src/scripts/publish-local.js`.
+  A rebuild reindexes in batches of 250 (`SEARCH_REINDEX_BATCH_SIZE`) and the
+  Typesense client waits 60 s for a connection.
 - Only Caddy is published outward: 80, 443, 443/udp. Grafana listens on
   `127.0.0.1:3000` only, for an SSH tunnel. Medusa, Postgres, Typesense, Loki
   and Alloy have no host ports; Postgres and Typesense sit on an internal network with no
@@ -1145,7 +1145,7 @@ logs medusa`) here. TODO: record the measured docs/s.
   the userland proxy back on, or every IPv6 client becomes the docker gateway's
   address.
 - Memory limits for 4 GB: medusa 1300m (a 1024 MB Node heap), typesense 640m
-  (room for the two collections of the nightly swap reindex),
+  (room for the two collections of a swap reindex),
   postgres 896m, caddy 160m (with the page cache, below), the three sites 160m each (a 112 MB Node heap),
   loki 192m, alloy 160m: 3828 MB for what always runs, under 3.75 GB, and
   grafana's 256m on demand only, 4084 MB with it, under the 4 GB of the host
@@ -1222,6 +1222,11 @@ logs medusa`) here. TODO: record the measured docs/s.
     holds about 13,300 pages. Once it is full, the least recently used page
     goes first. On disk, 30 random catalogue pages from the live sitemap
     averaged 118 KB raw and 29 KB stored, so a full cache holds about 390 MB.
+    The 7-day page TTL (2026-11-30, was 24 hours) leaves the cap as it is:
+    the 99,663 catalogue URLs never fit it, at 24 hours either, so the cache
+    was already full and evicting by use. The TTL only decides how long a
+    page that stays in it lives. Holding the whole catalogue would take
+    about 300,000 entries and 2.9 GB of disk, and its memory is unmeasured.
   - **Surrogate keys are off** (`disable_surrogate_key`). With them on, Souin
     kept one entry listing every URL it had stored and rewrote it on every
     store, so memory grew with each new page: Caddy was OOM-killed after
@@ -1257,12 +1262,21 @@ logs medusa`) here. TODO: record the measured docs/s.
     1 GB to disk within a few thousand pages, and Otter, which keeps the
     bodies in memory, was OOM-killed at 256 MB before 40,000 pages.
   - **Stale copies.** While node is down, a page still within its
-    `s-maxage` is served from the cache as a hit. `simplefs` v0.0.20 drops a
-    body when its `s-maxage` runs out, so the page header sends neither
-    `stale-while-revalidate` nor `stale-if-error`. An expired or never-cached
-    page then gets what node gives, a 502 if node is down.
-  - **404.** A catalogue 404 carries `public, s-maxage=600`, not the day-long
-    page header, so a Part published after a visit opens within 10 minutes.
+    `s-maxage` is served from the cache as a hit. `simplefs` v0.0.23 (and
+    Otter) give the stored body the page's `s-maxage` as its own lifetime,
+    so Souin's `stale` setting keeps only the index entry and finds no body
+    to serve: checked on 2026-11-30 with `stale 1h` and a 2-second page, the
+    expired page went to node and node's 503 reached the visitor. The page
+    header therefore sends neither `stale-while-revalidate` nor
+    `stale-if-error`. An expired or never-cached catalogue page never gets a
+    bare 5xx: a 500, 502 or 504 from node, or node not answering at all,
+    becomes `503` with `Retry-After: 60` and `Cache-Control: no-store`, which
+    crawlers read as "come back" rather than a broken page. Node's own 503
+    (the shop failing or silent past 10 s on a Part, Series or Series
+    Category page, 30 s on a hub) already carries the same header.
+  - **404 and moved pages.** A catalogue 404 carries `public, s-maxage=600`, not
+    the week-long page header, so a Part published after a visit opens within
+    10 minutes. The 301s for gone pages (ADR-0049) carry the same header.
   - **Purge.** `deploy-site.sh auto-service <release>` empties the whole
     cache right after `current` points at the new release:
     `docker compose exec -T caddy curl -fsS -X PURGE http://127.0.0.1:2019/souin-api/souin/flush`.
@@ -1453,8 +1467,11 @@ number gets its CI value in that script. The non-obvious parts:
   retry, until `CATALOGUE_SHRINK_ALLOWED=true` sits in the shop's
   `.env` for one Publish; remove it afterwards. `publish` collects the
   change set: the freshly published numbers, the numbers whose `listed`
-  flipped, the Parts whose translations `translate` wrote and the numbers the
-  orphan `sweep` removed. Then it warms the shop's
+  flipped, the Parts whose translations `translate` wrote, every Part whose
+  catalogue rows (the Part, its numbers, Brand, Category, fields, Requirements,
+  Fitments, the cars it fits, its released supplier data) changed since the
+  last successful Publish's `reindexed_at`, and the numbers the orphan `sweep`
+  removed. Then it warms the shop's
   catalogue memo (the page list, counts and demand), so the renders after the
   purge read it ready. `reindex` is incremental: only
   the changed Parts go to `part_identifier` (the removed numbers are deleted
@@ -1931,11 +1948,6 @@ that would otherwise grow forever or hold personal data longer than needed:
   cleared 90 days after that lookup, its source and bot flag stay. The carlab.rs privacy page
   states this retention; change both together. The nightly dumps still hold a
   scrubbed VIN for up to 30 days (the off-site retention above).
-- **Search, rebuilt nightly** (`reindex-search`). The job wakes every hour
-  and at 04:00 Europe/Belgrade (summer time included) swaps both indexes,
-  `part_identifier` and `catalogue_car`, from scratch. It is the safety net
-  under the incremental Publish: anything an incremental change missed is
-  right by the next morning.
 - **Catalogue runs, 90 days** (`prune-catalogue-runs`, nightly). Finished import,
   Publish, deletion, merge and rename runs older than 90 days are deleted with
   their `report`, except the newest run of each kind per Supplier, which the

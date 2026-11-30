@@ -13,6 +13,7 @@ import {
   StoredFitmentPeriod,
 } from '../../validators';
 import { updatedBy } from '../../../../lib/editors';
+import { emitIndexChanges } from '../../../../lib/index-changes';
 
 export async function POST(
   req: AuthenticatedMedusaRequest<AdminUpdateFitmentType>,
@@ -44,8 +45,9 @@ export async function DELETE(
   const { id } = req.params;
   const catalog: CatalogModuleService = req.scope.resolve(CATALOG_MODULE);
 
-  await catalog.retrieveFitment(id);
+  const { part_id } = await catalog.retrieveFitment(id);
   await catalog.softDeleteFitments(id);
+  await emitIndexChanges(req.scope, { partIds: [part_id] });
 
   res.json({ id, object: 'fitment', deleted: true });
 }

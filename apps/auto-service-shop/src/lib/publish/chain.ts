@@ -17,6 +17,7 @@ import { parseEnv } from '../env';
 import {
   identifiersToPurge,
   identifiersToReindex,
+  lastReindexAt,
   NO_CHANGES,
   unfinishedChanges,
   withChanges,
@@ -182,6 +183,7 @@ const publishChain = (scope: MedusaContainer) => {
   const prewarm = prewarmOf(scope);
   let changes = NO_CHANGES;
   let published = 0;
+  let reindexedAt: Date | null = null;
   const stepMs: Record<string, number> = {};
   const steps: PublishStep[] = [
     {
@@ -232,18 +234,25 @@ const publishChain = (scope: MedusaContainer) => {
     {
       name: 'reindex',
       run: async () => {
+        reindexedAt = new Date();
         if (!(await search.partsIndexActive())) {
           await search.swap(PART_IDENTIFIER_INDEX);
           await search.swap(CATALOGUE_CAR_INDEX);
           return;
         }
-        const identifierParts = await partIdsOf(
-          scope,
-          identifiersToReindex(changes),
-        );
+        const [identifierParts, editedParts] = await Promise.all([
+          partIdsOf(scope, identifiersToReindex(changes)),
+          lastReindexAt(publish).then((since) =>
+            publish.partsEditedSince(since),
+          ),
+        ]);
         await search.changed({
           partIds: [
-            ...new Set([...identifierParts, ...changes.translatedParts]),
+            ...new Set([
+              ...identifierParts,
+              ...changes.translatedParts,
+              ...editedParts,
+            ]),
           ],
           deletedIdentifierIds: changes.sweptIdentifiers,
         });
@@ -273,7 +282,11 @@ const publishChain = (scope: MedusaContainer) => {
   return {
     steps,
     stepMs,
-    report: () => ({ published, step_ms: stepMs }),
+    report: () => ({
+      published,
+      step_ms: stepMs,
+      reindexed_at: reindexedAt,
+    }),
     unfinished: () => ({ published, step_ms: stepMs, unfinished: changes }),
   };
 };

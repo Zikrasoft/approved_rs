@@ -3,7 +3,7 @@ export const prerender = false;
 
 import MakeHubPage from '@/components/MakeHubPage.astro';
 import SeriesPage from '@/components/SeriesPage.astro';
-import { loadCataloguePage } from '@/utils/cataloguePage';
+import { LEAF_PAGE_TIMEOUT_MS, loadCataloguePage } from '@/utils/cataloguePage';
 import { loadMakeHub, makeHubPageNumber } from '@/utils/makeHub';
 
 const hubPage = makeHubPageNumber(Astro.params.series ?? '');
@@ -11,12 +11,15 @@ const hub = hubPage === null ? null : await loadMakeHub(Astro, hubPage);
 if (hub instanceof Response) return hub;
 const series = hub
   ? null
-  : await loadCataloguePage(Astro, (catalogue, catalogueLocale) =>
-      catalogue.seriesPage(
-        Astro.params.make ?? '',
-        Astro.params.series ?? '',
-        catalogueLocale,
-      ),
+  : await loadCataloguePage(
+      Astro,
+      (catalogue, catalogueLocale) =>
+        catalogue.seriesPage(
+          Astro.params.make ?? '',
+          Astro.params.series ?? '',
+          catalogueLocale,
+        ),
+      { timeoutMs: LEAF_PAGE_TIMEOUT_MS },
     );
 if (series instanceof Response) return series;
 ---
