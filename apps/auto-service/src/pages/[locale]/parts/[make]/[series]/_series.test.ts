@@ -16,7 +16,7 @@ import SeriesPage from './index.astro';
 const copy = content('ru').partsSearch;
 const hubCopy = content('ru').partsCar.hubs.model;
 
-const PUBLIC_PAGE = 'public, s-maxage=86400';
+const PUBLIC_PAGE = 'public, s-maxage=604800';
 const NOT_FOUND_PAGE = 'public, s-maxage=600';
 
 const oilFilters = {

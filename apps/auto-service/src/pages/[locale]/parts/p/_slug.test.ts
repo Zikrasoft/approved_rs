@@ -276,7 +276,7 @@ describe('the category block of a part page', () => {
   });
 });
 
-const PUBLIC_PAGE = 'public, s-maxage=86400';
+const PUBLIC_PAGE = 'public, s-maxage=604800';
 const NOT_FOUND_PAGE = 'public, s-maxage=600';
 
 const PREVIEW_COOKIE_HEADER = {

@@ -15,7 +15,7 @@ import SeriesCategoryPage from './[...page].astro';
 
 const copy = content('ru').partsSearch;
 
-const PUBLIC_PAGE = 'public, s-maxage=86400';
+const PUBLIC_PAGE = 'public, s-maxage=604800';
 const NOT_FOUND_PAGE = 'public, s-maxage=600';
 
 afterEach(() => {
@@ -251,14 +251,15 @@ describe('a later page of the Series category page', () => {
     expect(page.textContent).not.toContain(oilFilters.text);
   });
 
-  it('answers 404 when an older shop sends the first page instead', async () => {
+  it('moves to the Series page when an older shop sends the first page instead', async () => {
     const { response } = await laterPage({});
 
-    expect(response.status).toBe(404);
+    expect(response.status).toBe(301);
+    expect(response.headers.get('location')).toBe('/ru/parts/bmw/3-series/');
   });
 
   it.each(['1', '01', 'two'])(
-    'answers 404 for the page segment %s without asking the shop',
+    'moves the page segment %s to the Series page without asking the shop',
     async (segment) => {
       setShop(false);
       const shop = stubShop(() => Response.json({}));
@@ -278,7 +279,8 @@ describe('a later page of the Series category page', () => {
         },
       );
 
-      expect(response.status).toBe(404);
+      expect(response.status).toBe(301);
+      expect(response.headers.get('location')).toBe('/ru/parts/bmw/3-series/');
       expect(shop).not.toHaveBeenCalled();
     },
   );
@@ -308,7 +310,7 @@ describe('the Series category page rendered on demand', () => {
     expect(new Headers(init?.headers).get('x-catalogue-locale')).toBe('sr');
   });
 
-  it('answers a place below the page rules with a 404 the cache keeps like a page', async () => {
+  it('moves a place below the page rules to its Series page, kept by the cache like a 404', async () => {
     setShop(false);
     stubShop(() => new Response(null, { status: 404 }));
     const response = await respond(
@@ -324,7 +326,8 @@ describe('the Series category page rendered on demand', () => {
       },
     );
 
-    expect(response.status).toBe(404);
+    expect(response.status).toBe(301);
+    expect(response.headers.get('location')).toBe('/ru/parts/bmw/3-series/');
     expect(response.headers.get('cache-control')).toBe(NOT_FOUND_PAGE);
   });
 

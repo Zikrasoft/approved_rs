@@ -1222,6 +1222,11 @@ logs medusa`) here. TODO: record the measured docs/s.
     holds about 13,300 pages. Once it is full, the least recently used page
     goes first. On disk, 30 random catalogue pages from the live sitemap
     averaged 118 KB raw and 29 KB stored, so a full cache holds about 390 MB.
+    The 7-day page TTL (2026-11-30, was 24 hours) leaves the cap as it is:
+    the 99,663 catalogue URLs never fit it, at 24 hours either, so the cache
+    was already full and evicting by use. The TTL only decides how long a
+    page that stays in it lives. Holding the whole catalogue would take
+    about 300,000 entries and 2.9 GB of disk, and its memory is unmeasured.
   - **Surrogate keys are off** (`disable_surrogate_key`). With them on, Souin
     kept one entry listing every URL it had stored and rewrote it on every
     store, so memory grew with each new page: Caddy was OOM-killed after
@@ -1269,8 +1274,9 @@ logs medusa`) here. TODO: record the measured docs/s.
     crawlers read as "come back" rather than a broken page. Node's own 503
     (the shop failing or silent past 10 s on a Part, Series or Series
     Category page, 30 s on a hub) already carries the same header.
-  - **404.** A catalogue 404 carries `public, s-maxage=600`, not the day-long
-    page header, so a Part published after a visit opens within 10 minutes.
+  - **404 and moved pages.** A catalogue 404 carries `public, s-maxage=600`, not
+    the week-long page header, so a Part published after a visit opens within
+    10 minutes. The 301s for gone pages (ADR-0049) carry the same header.
   - **Purge.** `deploy-site.sh auto-service <release>` empties the whole
     cache right after `current` points at the new release:
     `docker compose exec -T caddy curl -fsS -X PURGE http://127.0.0.1:2019/souin-api/souin/flush`.

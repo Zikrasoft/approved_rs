@@ -19,7 +19,7 @@ const series = hub
           Astro.params.series ?? '',
           catalogueLocale,
         ),
-      LEAF_PAGE_TIMEOUT_MS,
+      { timeoutMs: LEAF_PAGE_TIMEOUT_MS },
     );
 if (series instanceof Response) return series;
 ---

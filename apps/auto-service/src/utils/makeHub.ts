@@ -1,6 +1,8 @@
 import type { AstroGlobal } from 'astro';
 import { paginate } from '@podbor/site-kit/pagination';
-import { loadCataloguePage } from './cataloguePage';
+import { loadCataloguePage, movedTo } from './cataloguePage';
+import { localeFrom } from '../i18n/config.ts';
+import { PathBuilder } from './paths';
 
 export const MAKE_HUB_PAGE_SIZE = 48;
 
@@ -37,3 +39,31 @@ export type MakeHub = Exclude<
   Awaited<ReturnType<typeof loadMakeHub>>,
   Response
 >;
+
+const OLD_CATEGORY_SLUGS = new Set([
+  'maintenance-consumables',
+  'brakes',
+  'suspension',
+  'engine-parts',
+  'electrics',
+  'transmission',
+  'body-parts',
+]);
+
+export const isOldCategoryAddress = (segment: string): boolean =>
+  OLD_CATEGORY_SLUGS.has(segment);
+
+export const moveOldCategoryAddress = (
+  astro: Pick<AstroGlobal, 'request' | 'url' | 'response' | 'params'>,
+) => {
+  const slug = astro.params.make ?? '';
+  const locale = localeFrom(astro.url.pathname);
+  return loadCataloguePage(
+    astro,
+    async (catalogue) =>
+      (await catalogue.categories()).some((category) => category.slug === slug)
+        ? movedTo(astro.request, PathBuilder.partsCategory(locale, slug))
+        : null,
+    { goneTo: PathBuilder.parts(locale) },
+  );
+};

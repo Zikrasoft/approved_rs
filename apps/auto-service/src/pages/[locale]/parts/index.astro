@@ -50,6 +50,7 @@ const [plan, hub] = await Promise.all([
 if ('redirect' in plan) {
   return Astro.redirect(plan.redirect, plan.status);
 }
+if (hub instanceof Response) return hub;
 const { view } = plan;
 const { found, chosen, ranges, offset, sort } = view;
 const pages = content(locale).pages;

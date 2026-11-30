@@ -38,7 +38,14 @@ const loaded = await loadCataloguePage(
       : null;
     return found?.page === requested ? found : null;
   },
-  LEAF_PAGE_TIMEOUT_MS,
+  {
+    timeoutMs: LEAF_PAGE_TIMEOUT_MS,
+    goneTo: PathBuilder.partsSeries(
+      localeFrom(Astro.url.pathname),
+      Astro.params.make ?? '',
+      Astro.params.series ?? '',
+    ),
+  },
 );
 if (loaded instanceof Response) return loaded;
 const { series, category, parts, page: number, pages: pageCount } = loaded;

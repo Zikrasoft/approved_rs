@@ -139,7 +139,7 @@ cat >"$work/stub/Caddyfile" <<'STUB'
 		not path /ru/parts/p/private/
 	}
 	header @private Cache-Control "private, no-store"
-	header @public Cache-Control "public, s-maxage=86400, stale-while-revalidate=86400, stale-if-error=86400"
+	header @public Cache-Control "public, s-maxage=604800"
 	respond /ru/parts/p/broken/ "broken" 500
 	respond /ru/parts/p/busy/ "busy" 503
 	respond node

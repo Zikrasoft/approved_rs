@@ -4,12 +4,13 @@ import {
   type Category,
 } from '@podbor/catalog-contract';
 import { paragraphs } from '@podbor/site-kit';
-import { localeConfig, type Locale } from '../i18n/config.ts';
+import { localeConfig, localeFrom, type Locale } from '../i18n/config.ts';
 import type { AstroGlobal } from 'astro';
 import {
   type Catalogue,
   PUBLIC_PAGE_CACHE,
   cacheControlOf,
+  unavailable,
 } from './cataloguePage.ts';
 import { byDemand } from './demand.ts';
 import { TOP_MAKES, topMakes } from './makeIndex.ts';
@@ -65,7 +66,7 @@ export async function loadPartsHub(
   { request, response }: Pick<AstroGlobal, 'request' | 'response'>,
   catalogue: Catalogue | null,
   cacheable: boolean | PromiseLike<boolean>,
-): Promise<PartsHub> {
+): Promise<PartsHub | Response> {
   if (!catalogue) return EMPTY_PARTS_HUB;
   try {
     const hub = await partsHubFrom(catalogue);
@@ -78,6 +79,6 @@ export async function loadPartsHub(
     return hub;
   } catch (error) {
     console.error('parts hub failed', String(error));
-    return EMPTY_PARTS_HUB;
+    return unavailable(localeFrom(new URL(request.url).pathname));
   }
 }

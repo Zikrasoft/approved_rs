@@ -11,7 +11,7 @@ import MakesPage from './makes.astro';
 
 const { cars } = content('ru').pages;
 
-const PUBLIC_PAGE = 'public, s-maxage=86400';
+const PUBLIC_PAGE = 'public, s-maxage=604800';
 
 const makesResponse = (
   makes = [

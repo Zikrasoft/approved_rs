@@ -15,7 +15,7 @@ import SeriesRoute from './[series]/index.astro';
 
 vi.mock('astro:content', () => ({ getCollection: vi.fn(async () => []) }));
 
-const PUBLIC_PAGE = 'public, s-maxage=86400';
+const PUBLIC_PAGE = 'public, s-maxage=604800';
 const copy = content('ru').partsCar.hubs.make;
 const NOT_FOUND_PAGE = 'public, s-maxage=600';
 
@@ -237,6 +237,51 @@ describe('the make hub', () => {
 
     expect(response.status).toBe(404);
     expect(response.headers.get('cache-control')).toBe(NOT_FOUND_PAGE);
+  });
+
+  const legacyCategory = (slug: string, live: string[]) => {
+    setShop(false);
+    stubShop((url) =>
+      url.pathname === '/store/categories'
+        ? Response.json({
+            categories: live.map((category) => ({
+              id: `category_${category}`,
+              slug: category,
+              name: category,
+              text: '',
+              translations: null,
+              maintenance_kit: false,
+              kit_rank: 0,
+              service_label: null,
+              service_price: null,
+              service_note: null,
+              installation_price: null,
+              image: null,
+              fields: [],
+            })),
+          })
+        : new Response(null, { status: 404 }),
+    );
+    return respond(
+      MakePage,
+      new Request(`https://carlab.rs/sr/parts/${slug}/`),
+      { params: { locale: 'sr', make: slug } },
+    );
+  };
+
+  it('moves an old Category address to its Category page', async () => {
+    const response = await legacyCategory('body-parts', ['body-parts']);
+
+    expect(response.status).toBe(301);
+    expect(response.headers.get('location')).toBe('/sr/parts/c/body-parts/');
+    expect(response.headers.get('cache-control')).toBe(NOT_FOUND_PAGE);
+  });
+
+  it('moves an old Category address to the parts hub once the Category is gone', async () => {
+    const response = await legacyCategory('electrics', ['brakes']);
+
+    expect(response.status).toBe(301);
+    expect(response.headers.get('location')).toBe('/sr/parts/');
   });
 
   it('asks the visitor to retry, uncached, when the shop fails', async () => {
