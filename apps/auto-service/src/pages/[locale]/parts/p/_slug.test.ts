@@ -13,6 +13,7 @@ import {
   wirePage,
   respond,
   setShop,
+  silentShop,
   SHOP_PREVIEW_TOKEN,
   stubShop,
 } from '@/components/renderAstro';
@@ -386,6 +387,20 @@ describe('the Part page rendered on demand', () => {
       );
     },
   );
+
+  it('asks the visitor to retry after 10 seconds of a shop that does not answer', async () => {
+    setShop(false);
+    const shop = silentShop();
+    const response = await respond(
+      PartPage,
+      new Request('https://carlab.rs/ru/parts/p/bosch-0986494524/'),
+      { params: { locale: 'ru', slug: 'bosch-0986494524' } },
+    );
+
+    expect(shop.deadlines()).toEqual([10_000]);
+    expect(response.status).toBe(503);
+    expect(response.headers.get('retry-after')).toBe('60');
+  });
 
   it('asks the visitor to retry when the site has no shop configured', async () => {
     setShop(false);

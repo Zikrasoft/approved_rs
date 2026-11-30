@@ -137,13 +137,14 @@ export function catalogueFromEnv(
   });
 }
 
-export const catalogueFor = (request: Request) => {
+export const catalogueFor = (request: Request, timeoutMs?: number) => {
   const env = siteEnv();
   return catalogueFromEnv(
     { ...env, MEDUSA_BACKEND_URL: shopBackendUrl(env.MEDUSA_BACKEND_URL) },
     {
       preview: previewRequested(request),
       visitor: request,
+      timeoutMs,
     },
   );
 };

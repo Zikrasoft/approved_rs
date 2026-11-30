@@ -7,6 +7,7 @@ import {
   wirePage,
   respond,
   setShop,
+  silentShop,
   SHOP_PREVIEW_TOKEN,
   stubShop,
 } from '@/components/renderAstro';
@@ -346,6 +347,27 @@ describe('the Series category page rendered on demand', () => {
     expect(response.status).toBe(503);
     expect(response.headers.get('retry-after')).toBe('60');
     expect(response.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('asks the visitor to retry after 10 seconds of a shop that does not answer', async () => {
+    setShop(false);
+    const shop = silentShop();
+    const response = await respond(
+      SeriesCategoryPage,
+      new Request('https://carlab.rs/ru/parts/bmw/3-series/oil-filters/'),
+      {
+        params: {
+          locale: 'ru',
+          make: 'bmw',
+          series: '3-series',
+          category: 'oil-filters',
+        },
+      },
+    );
+
+    expect(shop.deadlines()).toEqual([10_000]);
+    expect(response.status).toBe(503);
+    expect(response.headers.get('retry-after')).toBe('60');
   });
 
   it('keeps a preview visitor out of the cache and asks the shop for prices', async () => {

@@ -44,6 +44,27 @@ export const stubShop = (
   return fetch;
 };
 
+export const silentShop = () => {
+  stubShop(() => Response.json({}));
+  const deadlines: number[] = [];
+  const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+    deadlines.push(ms);
+    return AbortSignal.abort(new DOMException('timed out', 'TimeoutError'));
+  });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((_input: unknown, init: RequestInit) =>
+      Promise.reject(init.signal?.reason),
+    ),
+  );
+  return {
+    deadlines: () => {
+      timeout.mockRestore();
+      return deadlines;
+    },
+  };
+};
+
 export async function render(
   component: Component,
   { path = '/ru/parts/', ...options }: RenderOptions = {},

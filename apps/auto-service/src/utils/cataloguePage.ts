@@ -13,6 +13,8 @@ const SHOP_DOWN_FILE_CACHE = 'public, s-maxage=60';
 
 export const RETRY_AFTER_SECONDS = 60;
 
+export const LEAF_PAGE_TIMEOUT_MS = 10_000;
+
 export type Catalogue = NonNullable<ReturnType<typeof catalogueFor>>;
 
 type CatalogueLoad<T> = (
@@ -57,9 +59,10 @@ async function fromCatalogue<T>(
   request: Request,
   url: URL,
   load: CatalogueLoad<T>,
+  timeoutMs?: number,
 ): Promise<{ found: T | null } | Response> {
   const locale = localeFrom(url.pathname);
-  const catalogue = catalogueFor(request);
+  const catalogue = catalogueFor(request, timeoutMs);
   if (!catalogue) return unavailable(locale);
   try {
     return { found: await load(catalogue, locale) };
@@ -75,8 +78,9 @@ async function fromCatalogue<T>(
 export async function loadCataloguePage<T>(
   astro: Pick<AstroGlobal, 'request' | 'url' | 'response'>,
   load: CatalogueLoad<T>,
+  timeoutMs?: number,
 ): Promise<T | Response> {
-  const loaded = await fromCatalogue(astro.request, astro.url, load);
+  const loaded = await fromCatalogue(astro.request, astro.url, load, timeoutMs);
   return loaded instanceof Response ? loaded : answerPage(astro, loaded.found);
 }
 

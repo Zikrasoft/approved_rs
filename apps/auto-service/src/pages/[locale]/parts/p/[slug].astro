@@ -29,7 +29,7 @@ import { installationService } from '@/utils/services';
 import { content } from '@/i18n/content';
 import { attributeRows } from '@/utils/attributeRows';
 import { shopOpen } from '@/utils/catalogueEnv';
-import { loadCataloguePage } from '@/utils/cataloguePage';
+import { LEAF_PAGE_TIMEOUT_MS, loadCataloguePage } from '@/utils/cataloguePage';
 import type { PartPageView } from '@/utils/partEntry';
 import {
   imageAlt,
@@ -50,8 +50,11 @@ import { partDataset } from '@/utils/partDataset';
 import { PARTS_INQUIRY_OPEN_ATTRIBUTE } from '@/scripts/partsList';
 import { contactCta } from '@podbor/site-kit/contact-control';
 
-const loaded = await loadCataloguePage(Astro, (catalogue, catalogueLocale) =>
-  catalogue.partPage(Astro.params.slug ?? '', catalogueLocale),
+const loaded = await loadCataloguePage(
+  Astro,
+  (catalogue, catalogueLocale) =>
+    catalogue.partPage(Astro.params.slug ?? '', catalogueLocale),
+  LEAF_PAGE_TIMEOUT_MS,
 );
 if (loaded instanceof Response) return loaded;
 const { page, related, linkedSeries } = loaded;
