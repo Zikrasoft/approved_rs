@@ -235,6 +235,9 @@ describe('a later page of the Series category page', () => {
       page.querySelector('link[rel="canonical"]')?.getAttribute('href'),
     ).toBe('https://carlab.rs/ru/parts/bmw/3-series/oil-filters/2/');
     expect(
+      page.querySelector('meta[name="robots"][content*="noindex"]'),
+    ).not.toBeNull();
+    expect(
       page
         .querySelector(
           `nav[aria-label="${content('ru').pages.partsInquiry.category.pagination}"] a[href="/ru/parts/bmw/3-series/oil-filters/3/"]`,
@@ -398,6 +401,7 @@ describe('the Series category page rendered on demand', () => {
     expect(
       root.querySelector('link[rel="canonical"]')?.getAttribute('href'),
     ).toBe('https://carlab.rs/ru/parts/bmw/3-series/oil-filters/');
+    expect(root.querySelector('meta[name="robots"]')).toBeNull();
     expect(alternates).toContainEqual([
       'sr',
       'https://carlab.rs/sr/parts/bmw/3-series/oil-filters/',

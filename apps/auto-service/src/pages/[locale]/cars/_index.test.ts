@@ -178,6 +178,9 @@ describe('the /cars/ list', () => {
     expect(root.querySelector('h1')?.textContent?.trim()).toBe(
       'Машины, страница 2',
     );
+    expect(
+      root.querySelector('meta[name="robots"][content*="noindex"]'),
+    ).not.toBeNull();
   });
 
   it('renders only its own Makes and hands the search every Make', async () => {
@@ -229,9 +232,12 @@ describe('the /cars/ list', () => {
   it('offers no pagination when every Make fits one page', async () => {
     source(worksOn(3));
 
+    const root = await page();
+
     expect(
-      (await page()).querySelector(`nav[aria-label="${cars.pagination}"]`),
+      root.querySelector(`nav[aria-label="${cars.pagination}"]`),
     ).toBeNull();
+    expect(root.querySelector('meta[name="robots"]')).toBeNull();
   });
 
   it('pictures a Make by its overview, else its latest Work, else a placeholder', async () => {

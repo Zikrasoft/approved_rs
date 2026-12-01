@@ -1,13 +1,7 @@
-import {
-  categoryPageCount,
-  seriesCategoryPageCount,
-  type CataloguePageList,
-} from '@podbor/catalog-contract';
+import type { CataloguePageList } from '@podbor/catalog-contract';
 import { CARLAB } from '@podbor/brands';
 import type { Catalogue } from './cataloguePage';
 import { SUPPORTED_LOCALES } from '../i18n/config.ts';
-import { CARS_PAGE_SIZE } from './works';
-import { makeHubPageCount } from './makeHub';
 import { PathBuilder } from './paths';
 
 export const CATALOGUE_SITEMAP_SIZE = 45_000;
@@ -35,37 +29,19 @@ export function catalogueUrls(
     [
       PathBuilder.parts(locale),
       PathBuilder.partsMakes(locale),
-      ...hubs.flatMap(({ slug }) =>
-        Array.from(
-          {
-            length: makeHubPageCount(
-              series.filter(({ make }) => make === slug).length,
-            ),
-          },
-          (_, index) => PathBuilder.partsMake(locale, slug, index + 1),
-        ),
-      ),
+      ...hubs.map(({ slug }) => PathBuilder.partsMake(locale, slug)),
       ...series.flatMap((entry) => [
         PathBuilder.partsSeries(locale, entry.make, entry.slug),
-        ...entry.categories.flatMap((category) =>
-          Array.from(
-            { length: seriesCategoryPageCount(entry.listed?.[category] ?? 0) },
-            (_, index) =>
-              PathBuilder.partsSeriesCategory(
-                locale,
-                entry.make,
-                entry.slug,
-                category,
-                index + 1,
-              ),
+        ...entry.categories.map((category) =>
+          PathBuilder.partsSeriesCategory(
+            locale,
+            entry.make,
+            entry.slug,
+            category,
           ),
         ),
       ]),
-      ...categories.flatMap(({ slug, listed }) =>
-        Array.from({ length: categoryPageCount(listed ?? 0) }, (_, index) =>
-          PathBuilder.partsCategory(locale, slug, index + 1),
-        ),
-      ),
+      ...categories.map(({ slug }) => PathBuilder.partsCategory(locale, slug)),
       ...parts
         .filter(({ indexable }) => indexable)
         .map(({ slug }) => PathBuilder.partNumber(locale, slug)),
@@ -76,10 +52,7 @@ export function catalogueUrls(
 export function carsUrls(site: string, makes: string[]): string[] {
   return SUPPORTED_LOCALES.flatMap((locale) =>
     [
-      ...Array.from(
-        { length: Math.max(1, Math.ceil(makes.length / CARS_PAGE_SIZE)) },
-        (_, index) => PathBuilder.cars(locale, index + 1),
-      ),
+      PathBuilder.cars(locale),
       ...makes.map((slug) => PathBuilder.carsMake(locale, slug)),
     ].map((path) => `${site}${path}`),
   );

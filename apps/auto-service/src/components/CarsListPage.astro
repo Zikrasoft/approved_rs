@@ -41,6 +41,7 @@ const searchIndex = await Promise.all(
 <Shell
   title={listingTitle(listing.number, copy)}
   description={copy.metaDescription}
+  noindex={listing.number > 1}
 >
   <PageHero
     partsSearch

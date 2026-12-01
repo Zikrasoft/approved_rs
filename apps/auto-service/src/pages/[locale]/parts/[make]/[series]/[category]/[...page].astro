@@ -81,7 +81,11 @@ const fill = (template: string) =>
 const SAID_BY_FIT = ['axle'];
 ---
 
-<Shell title={fill(copy.metaTitle)} description={fill(copy.metaDescription)}>
+<Shell
+  title={fill(copy.metaTitle)}
+  description={fill(copy.metaDescription)}
+  noindex={number > 1}
+>
   {prev && <link slot="head" rel="prev" href={prev} />}
   {next && <link slot="head" rel="next" href={next} />}
   <PageHero

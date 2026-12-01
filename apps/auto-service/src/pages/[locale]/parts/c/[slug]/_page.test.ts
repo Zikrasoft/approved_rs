@@ -332,6 +332,9 @@ describe('the whole Category behind one listing page', () => {
     expect(
       doc.querySelector('link[rel="canonical"]')?.getAttribute('href'),
     ).toBe('https://carlab.rs/ru/parts/c/batteries/2/');
+    expect(
+      doc.querySelector('meta[name="robots"][content*="noindex"]'),
+    ).not.toBeNull();
   });
 });
 

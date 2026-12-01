@@ -13,9 +13,6 @@ export const makeHubPageNumber = (segment: string): number | null => {
   return found ? Number(found[1]) : null;
 };
 
-export const makeHubPageCount = (series: number): number =>
-  Math.max(1, Math.ceil(series / MAKE_HUB_PAGE_SIZE));
-
 export const loadMakeHub = (
   astro: Pick<AstroGlobal, 'request' | 'url' | 'response' | 'params'>,
   number: number,
