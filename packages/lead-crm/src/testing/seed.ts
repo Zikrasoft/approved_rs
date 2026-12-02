@@ -34,3 +34,10 @@ export async function seedLead(
     }),
   );
 }
+
+export async function seedWonLeads(count: number, brand = 'Test') {
+  await crmDatabase().$executeRaw`
+    INSERT INTO leads (id, brand, name, contact, service, locale, status, status_changed_at)
+    SELECT gen_random_uuid(), ${brand}, '', '@seed' || n, '', 'ru', 'won', now()
+    FROM generate_series(1, ${count}::int) AS n`;
+}

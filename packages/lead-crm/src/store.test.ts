@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { crmDatabase } from './database.ts';
-import { leadColumns, leadData } from './leadRow.ts';
+import { leadColumns } from './leadRow.ts';
 import type { LeadId, LeadInput, StoredLead } from './schema.ts';
 import { storedLeadSchema } from './schema.ts';
 import {
@@ -16,7 +16,7 @@ import {
   type LeadStore,
 } from './store.ts';
 import { hasRealContact } from './leadMerge.ts';
-import { seedLead, testLeadId } from './testing/seed.ts';
+import { seedLead, seedWonLeads, testLeadId } from './testing/seed.ts';
 
 let store: LeadStore;
 
@@ -2296,25 +2296,8 @@ describe('hasRealContact', () => {
   });
 });
 
-describe('the Lead count alert', { timeout: 30_000 }, () => {
+describe('the Lead count alert', () => {
   const alertLeadCount = vi.fn();
-  const createdAt = new Date().toISOString();
-  const seedLeads = async (count: number) => {
-    await crmDatabase().lead.createMany({
-      data: Array.from({ length: count }, (_, at) =>
-        leadData(
-          storedLeadSchema.parse({
-            ...baseData,
-            contact: `@seed${at}`,
-            status: 'won',
-            id: randomUUID(),
-            createdAt,
-            statusChangedAt: createdAt,
-          }),
-        ),
-      ),
-    });
-  };
 
   beforeEach(() => {
     alertLeadCount.mockReset().mockResolvedValue(undefined);
@@ -2324,14 +2307,14 @@ describe('the Lead count alert', { timeout: 30_000 }, () => {
   it.each([4999, 9999])(
     'tells once the new Lead after %i stored ones reaches a threshold',
     async (stored) => {
-      await seedLeads(stored);
+      await seedWonLeads(stored);
       await store.insertOrMergeLead({ ...baseData, contact: '@fresh' });
       expect(alertLeadCount).toHaveBeenCalledExactlyOnceWith(stored + 1);
     },
   );
 
   it('stays quiet past a threshold and on a merge', async () => {
-    await seedLeads(5000);
+    await seedWonLeads(5000);
     await store.insertOrMergeLead({ ...baseData, visitorId: 'visitor-1' });
     await store.insertOrMergeLead({ ...baseData, visitorId: 'visitor-1' });
     expect(alertLeadCount).not.toHaveBeenCalled();
@@ -2340,7 +2323,7 @@ describe('the Lead count alert', { timeout: 30_000 }, () => {
   it('keeps the Lead when the alert fails', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     alertLeadCount.mockRejectedValue(new Error('down'));
-    await seedLeads(4999);
+    await seedWonLeads(4999);
     await store.insertOrMergeLead({ ...baseData, contact: '@fresh' });
     expect(await store.readLeads()).toHaveLength(5000);
     expect(console.error).toHaveBeenCalledWith(
