@@ -100,6 +100,7 @@ const fields = category.fields
 <Shell
   title={withPlaceholder(copy.metaTitleTemplate, 'name', pageTitle)}
   description={lead ?? inquiry.metaDescription}
+  noindex={!firstPage}
 >
   {prev && <link slot="head" rel="prev" href={prev} />}
   {next && <link slot="head" rel="next" href={next} />}

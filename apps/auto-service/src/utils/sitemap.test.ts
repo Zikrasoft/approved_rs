@@ -73,7 +73,7 @@ describe('catalogueUrls', () => {
     catalogue_makes: null,
   });
 
-  it('lists every page of the list in every locale, Parts only when indexable', () => {
+  it('lists every list in every locale, Parts only when indexable', () => {
     expect(urls).toEqual(
       expect.arrayContaining([
         `${SITE}/sr/parts/makes/`,
@@ -87,59 +87,39 @@ describe('catalogueUrls', () => {
     expect(urls).not.toContain(`${SITE}/sr/parts/p/bmw-2/`);
   });
 
-  it('lists each page of a Series Category and one where the shop sends no count', () => {
+  it('lists only the first page of every paged list', () => {
     expect(urls).toEqual(
       expect.arrayContaining([
         `${SITE}/sr/parts/bmw/3-series/brakes/`,
-        `${SITE}/sr/parts/bmw/3-series/brakes/2/`,
         `${SITE}/sr/parts/bmw/3-series/filters/`,
         `${SITE}/sr/parts/audi/a6/brakes/`,
-      ]),
-    );
-    expect(urls).not.toContain(`${SITE}/sr/parts/bmw/3-series/brakes/3/`);
-    expect(urls).not.toContain(`${SITE}/sr/parts/bmw/3-series/filters/2/`);
-  });
-
-  it('lists each page of a Category listing and one for an empty Category', () => {
-    expect(urls).toEqual(
-      expect.arrayContaining([
         `${SITE}/sr/parts/c/brakes/`,
-        `${SITE}/sr/parts/c/brakes/2/`,
-        `${SITE}/sr/parts/c/brakes/3/`,
         `${SITE}/sr/parts/c/empty/`,
       ]),
     );
-    expect(urls).not.toContain(`${SITE}/sr/parts/c/brakes/4/`);
+    expect(urls.filter((url) => /\/(page-)?\d+\/$/.test(url))).toEqual([]);
   });
 });
 
 describe('catalogueUrls for a long Make hub', () => {
-  const seriesOf = (make: string, count: number) =>
-    Array.from({ length: count }, (_, index) => ({
-      make,
-      slug: `s-${index}`,
-      name: `S ${index}`,
-      categories: [],
-      listed: null,
-    }));
-  const hubUrls = (count: number) =>
-    catalogueUrls(SITE, {
+  it('lists the Make hub once however many Series it has', () => {
+    const urls = catalogueUrls(SITE, {
       parts: [],
       makes: [{ slug: 'vw', name: 'VW', hub: true, parts: 1 }],
-      series: [...seriesOf('vw', count), ...seriesOf('bmw', 200)],
+      series: Array.from({ length: 97 }, (_, index) => ({
+        make: 'vw',
+        slug: `s-${index}`,
+        name: `S ${index}`,
+        categories: [],
+        listed: null,
+      })),
       categories: [],
       catalogue_makes: null,
-    }).filter((url) => /\/parts\/vw\/page-/.test(url));
+    });
 
-  it('adds a page for every 48 Series of the Make', () => {
-    expect(hubUrls(97)).toEqual(
-      expect.arrayContaining([
-        `${SITE}/sr/parts/vw/page-2/`,
-        `${SITE}/ru/parts/vw/page-3/`,
-      ]),
+    expect(urls.filter((url) => url.includes('/sr/parts/vw/page-'))).toEqual(
+      [],
     );
-    expect(hubUrls(97)).not.toContain(`${SITE}/ru/parts/vw/page-4/`);
-    expect(hubUrls(48)).toEqual([]);
   });
 });
 
@@ -155,12 +135,9 @@ describe('carsUrls', () => {
     expect(carsUrls(SITE, [])).toContain(`${SITE}/en/cars/`);
   });
 
-  it('adds a numbered page for every 24 Makes', () => {
+  it('lists no numbered page however many Makes there are', () => {
     const makes = Array.from({ length: 25 }, (_, index) => `make-${index}`);
 
-    expect(carsUrls(SITE, makes)).toContain(`${SITE}/ru/cars/2/`);
-    expect(carsUrls(SITE, makes.slice(0, 24))).not.toContain(
-      `${SITE}/ru/cars/2/`,
-    );
+    expect(carsUrls(SITE, makes)).not.toContain(`${SITE}/ru/cars/2/`);
   });
 });

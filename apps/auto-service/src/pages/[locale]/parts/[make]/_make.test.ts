@@ -161,6 +161,9 @@ describe('the make hub', () => {
     expect(
       page.querySelector('link[rel="canonical"]')?.getAttribute('href'),
     ).toBe('https://carlab.rs/ru/parts/volkswagen/page-3/');
+    expect(
+      page.querySelector('meta[name="robots"][content*="noindex"]'),
+    ).not.toBeNull();
     expect(page.querySelector('link[rel="prev"]')?.getAttribute('href')).toBe(
       '/ru/parts/volkswagen/page-2/',
     );
