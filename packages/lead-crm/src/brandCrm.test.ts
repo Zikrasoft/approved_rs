@@ -2,9 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createBrandStore } from './brandStore.ts';
 import { createBrandBot } from './brandBot.ts';
 import { recordBotApi } from './testing/botApi.ts';
-import { crmDatabase } from './database.ts';
-import { leadData } from './leadRow.ts';
-import { seedLead, testLeadId } from './testing/seed.ts';
+import { seedWonLeads, testLeadId } from './testing/seed.ts';
 
 const ENV = {
   TELEGRAM_BOT_TOKEN: '3001:token',
@@ -66,31 +64,17 @@ describe('createBrandStore', () => {
     expect(merged).toBe(false);
   });
 
-  it(
-    'alerts through the notifier once the stored Leads reach a threshold',
-    { timeout: 30_000 },
-    async () => {
-      const send = vi.fn().mockResolvedValue(undefined);
-      const { leadStore } = brandStore(
-        vi.fn().mockResolvedValue({ notifier: { sendLeadCountAlert: send } }),
-      );
-      const seed = await seedLead({ brand: 'CarLab', status: 'won' });
-      await crmDatabase().lead.createMany({
-        data: Array.from({ length: 4998 }, (_, at) =>
-          leadData({
-            ...seed,
-            id: undefined,
-            number: null,
-            contact: `@seed${at}`,
-          }),
-        ),
-      });
+  it('alerts through the notifier once the stored Leads reach a threshold', async () => {
+    const send = vi.fn().mockResolvedValue(undefined);
+    const { leadStore } = brandStore(
+      vi.fn().mockResolvedValue({ notifier: { sendLeadCountAlert: send } }),
+    );
+    await seedWonLeads(4999, 'CarLab');
 
-      await leadStore.insertOrMergeLead({ ...submission, brand: 'CarLab' });
+    await leadStore.insertOrMergeLead({ ...submission, brand: 'CarLab' });
 
-      expect(send).toHaveBeenCalledWith(5000, 'CarLab');
-    },
-  );
+    expect(send).toHaveBeenCalledWith(5000, 'CarLab');
+  });
 
   it('stamps its own brand over whatever the submission carries, and posts the card', async () => {
     for (const [name, value] of Object.entries(ENV)) vi.stubEnv(name, value);

@@ -66,17 +66,24 @@ function removeOrphanedProjects() {
   ).split('\n');
   for (const project of orphanedProjects(projects, isAlive)) {
     const label = `label=com.docker.compose.project=${project}`;
-    const containers = execFileSync(
-      'docker',
-      ['ps', '-aq', '--filter', label],
-      { encoding: 'utf8' },
-    )
-      .split('\n')
-      .filter(Boolean);
-    if (containers.length) run('docker', ['rm', '-f', '-v', ...containers], {});
-    execFileSync('docker', ['network', 'prune', '-f', '--filter', label], {
-      stdio: 'ignore',
-    });
+    try {
+      const containers = execFileSync(
+        'docker',
+        ['ps', '-aq', '--filter', label],
+        { encoding: 'utf8' },
+      )
+        .split('\n')
+        .filter(Boolean);
+      if (containers.length)
+        execFileSync('docker', ['rm', '-f', '-v', ...containers], {
+          stdio: 'ignore',
+        });
+      execFileSync('docker', ['network', 'prune', '-f', '--filter', label], {
+        stdio: 'ignore',
+      });
+    } catch {
+      continue;
+    }
   }
 }
 
