@@ -19,6 +19,7 @@ export const homeContentSchema = z
         badges: z.array(z.string()),
       })
       .strict(),
+    intro: z.object({ eyebrow: z.string(), body: z.string() }).strict(),
     servicesHead: sectionHeadSchema,
     problemPrompt: z
       .object({ heading: z.string(), body: z.string(), cta: z.string() })

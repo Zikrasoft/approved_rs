@@ -24,7 +24,8 @@ import FinalCta from '@/components/FinalCta.astro';
 import HeroContacts from '@/components/HeroContacts.astro';
 import HeroPartsSearch from '@/components/HeroPartsSearch.astro';
 import { localeFrom } from '@/i18n/config';
-import { featuredWorks } from '@/utils/works';
+import { featuredWorks, makeTiles } from '@/utils/works';
+import { mentionedMakes } from '@/utils/makes';
 import { localePaths, PathBuilder } from '@/utils/paths';
 import { content } from '@/i18n/content';
 
@@ -54,6 +55,12 @@ const locale = localeFrom(Astro.url.pathname);
 const home = content(locale).home;
 const site = content(locale).site;
 const pages = content(locale).pages;
+
+const works = await getCollection('works');
+const introParts = mentionedMakes(
+  home.intro.body,
+  makeTiles(works, await getCollection('articles')).map(({ make }) => make),
+);
 
 const faqSchema = faqPageSchema(home.faq);
 const website = websiteSchema({
@@ -125,6 +132,30 @@ const website = websiteSchema({
     </div>
   </section>
 
+  <section class="wrap pt-band md:pt-band-lg">
+    <div
+      class="grid gap-3 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-x-14"
+    >
+      <span class="eyebrow self-start">{home.intro.eyebrow}</span>
+      <p class="max-w-[68ch] text-base leading-relaxed text-ink-2 md:text-lg">
+        {
+          introParts.map(({ text, make }) =>
+            make ? (
+              <a
+                class="link-underlined text-ink"
+                href={PathBuilder.carsMake(locale, make.slug)}
+              >
+                {text}
+              </a>
+            ) : (
+              text
+            ),
+          )
+        }
+      </p>
+    </div>
+  </section>
+
   <section id="services" class="wrap scroll-mt-20 py-band md:py-band-lg">
     <SplitSection>
       <SectionHead
@@ -151,7 +182,7 @@ const website = websiteSchema({
   </section>
 
   <WorksRow
-    works={featuredWorks(await getCollection('works'))}
+    works={featuredWorks(works)}
     eyebrow={pages.works.eyebrow}
     heading={home.worksHeading}
   />
