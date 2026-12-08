@@ -17,7 +17,7 @@ translations:
       - Poznajemo tipične probleme u zavisnosti od motora i godine proizvodnje, ne nagađamo odakle da počnemo
       - Originalni deo ili proveren zamenski deo: reći ćemo Vam u čemu je razlika i navesti cenu za svaki
       - Kodiranje i adaptacije posle popravke: nema lampica upozorenja na instrument tabli
-    lead: Poznajemo tipične probleme motora N47, N20 i N55, od lanca razvoda do EGR ventila. Dijagnostiku radimo originalnom opremom ISTA, a ne adapterom sa Aliexpressa.
+    lead: "Poznajemo tipične probleme motora N47, N20, N55, savremenih B47, B57, B48, B58 i M motora (S55, S58, S63): od lanca razvoda do EGR ventila. Dijagnostiku radimo originalnom opremom ISTA, a ne adapterom sa Aliexpressa."
   en:
     title: BMW repair and servicing in Belgrade
     body: |-
@@ -27,8 +27,8 @@ translations:
       - We know the common issues by engine and model year, so we know where to start
       - Genuine parts or a trusted aftermarket alternative: we'll explain the difference and give you the price for each
       - Coding and adaptations after repairs, so no warning lights come on on the dashboard
-    lead: We know the common issues with the N47, N20 and N55, from timing chain problems to EGR valve faults. We use genuine ISTA diagnostic equipment, not an adapter from AliExpress.
-translatedFrom: 5e2cbfe1b272a62d
+    lead: We know the common problems with the N47, N20, N55, newer B47, B57, B48 and B58 engines, as well as M engines (S55, S58 and S63), from timing chain issues to EGR valve faults. We diagnose them using genuine ISTA equipment, not an adapter from AliExpress.
+translatedFrom: 0d9a621546ff170d
 ---
 ## Почему к нам, а не в дилерский центр
 

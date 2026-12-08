@@ -75,7 +75,7 @@ translations:
   sr:
     meta:
       title: 'CarLab | auto servis u Beogradu: dijagnostika, popravka, limarija'
-      description: 'Auto servis u Beogradu: kompjuterska dijagnostika, redovan servis i zamena ulja, popravka trapa i kočnica, motora i menjača, limarija posle udesa.'
+      description: 'Auto servis na Zvezdari u Beogradu: BMW, Volkswagen, Audi, Škoda, Jaguar, Land Rover. Mali i veliki servis, zamena zupčastog kaiša, dijagnostika, limarija i farbanje.'
     hero:
       heading: Auto servis i auto delovi u Beogradu
       ctaPrimary: Zakažite popravku
@@ -88,6 +88,9 @@ translations:
         - Predračun pre početka radova
         - Redovan servis obično za jedan dan
         - Saradnja sa osiguranjima
+    intro:
+      eyebrow: O auto servisu
+      body: 'CarLab je auto servis na Zvezdari u Beogradu. Specijalizovani smo za servisiranje vozila BMW, Volkswagen, Audi, Škoda, Jaguar i Land Rover. Radimo mali servis: menjamo motorno ulje i filtere prema preporukama proizvođača. Na velikom servisu menjamo zupčasti kaiš ili lanac, u zavisnosti od motora, a po potrebi i vodenu pumpu. Pre početka radova dogovaramo sa Vama njihov obim i cenu. Za sve obavljene radove dajemo garanciju. Govorimo ruski, srpski i engleski. Adresa: Jovana Ćirilova 23a, Beograd.'
     servicesHead:
       eyebrow: Usluge
       heading: Kako možemo da Vam pomognemo
@@ -145,7 +148,7 @@ translations:
   en:
     meta:
       title: CarLab | Belgrade car service and body shop
-      description: 'Car service in Belgrade: diagnostics, routine servicing and oil changes, suspension and brake repairs, engine and gearbox work, and accident repairs.'
+      description: 'Car service in Zvezdara, Belgrade: BMW, Volkswagen, Audi, Škoda, Jaguar and Land Rover. Minor and major servicing, timing belt replacement, diagnostics and accident repair.'
     hero:
       heading: Car service and parts in Belgrade
       ctaPrimary: Book a repair
@@ -158,6 +161,9 @@ translations:
         - Quote before work starts
         - Routine servicing usually takes a day
         - We work with insurers
+    intro:
+      eyebrow: About the service
+      body: "CarLab is a car service in Zvezdara, Belgrade. We specialize in servicing BMW, Volkswagen, Audi, Škoda, Jaguar and Land Rover. Minor servicing (mali servis) includes changing the engine oil and filters according to the manufacturer's schedule. Major servicing (veliki servis) includes replacing the timing belt or chain, depending on the engine, and the water pump if needed. We agree on the work and cost with you before we start. All work comes with a warranty. We speak Russian, Serbian and English. Address: Jovana Ćirilova 23a, Belgrade."
     servicesHead:
       eyebrow: Services
       heading: How we can help
@@ -212,4 +218,4 @@ translations:
       heading: Tell us what's going on with your car
       body: We'll call you back during business hours and arrange a visit.
       cta: Send an enquiry
-translatedFrom: ef7c3d3d0506f153
+translatedFrom: 4422f03fdb13d983
