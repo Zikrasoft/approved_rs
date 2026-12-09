@@ -163,7 +163,7 @@ translations:
         - We work with insurers
     intro:
       eyebrow: About the service
-      body: "CarLab is an auto repair shop in Zvezdara, Belgrade. We specialise in servicing BMW, Volkswagen, Audi, Škoda, Jaguar and Land Rover vehicles. We offer routine servicing, including engine oil and filter changes according to the manufacturer’s schedule. For major servicing, we replace the timing belt or timing chain, depending on the engine, and the water pump when needed. We agree on the work and the price with you before we start. All our work is covered by a warranty. We speak English, Serbian and Russian. Address: Jovana Ćirilova 23a, Belgrade."
+      body: 'CarLab is an auto repair shop in Zvezdara, Belgrade. We specialise in servicing BMW, Volkswagen, Audi, Škoda, Jaguar and Land Rover vehicles. We offer routine servicing, including engine oil and filter changes according to the manufacturer’s schedule. For major servicing, we replace the timing belt or timing chain, depending on the engine, and the water pump when needed. We agree on the work and the price with you before we start. All our work is covered by a warranty. We speak English, Serbian and Russian. Address: Jovana Ćirilova 23a, Belgrade.'
     servicesHead:
       eyebrow: Services
       heading: How we can help
