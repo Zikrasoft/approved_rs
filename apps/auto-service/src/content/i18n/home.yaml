@@ -90,7 +90,7 @@ translations:
         - Saradnja sa osiguranjima
     intro:
       eyebrow: O auto servisu
-      body: 'CarLab je auto servis na Zvezdari u Beogradu. Specijalizovani smo za servisiranje vozila BMW, Volkswagen, Audi, Škoda, Jaguar i Land Rover. Radimo mali servis: menjamo motorno ulje i filtere prema preporukama proizvođača. Na velikom servisu menjamo zupčasti kaiš ili lanac, u zavisnosti od motora, a po potrebi i vodenu pumpu. Pre početka radova dogovaramo sa Vama njihov obim i cenu. Za sve obavljene radove dajemo garanciju. Govorimo ruski, srpski i engleski. Adresa: Jovana Ćirilova 23a, Beograd.'
+      body: 'CarLab je auto servis na Zvezdari u Beogradu. Specijalizovani smo za servisiranje vozila marki BMW, Volkswagen, Audi, Škoda, Jaguar i Land Rover. Radimo mali servis: menjamo motorno ulje i filtere prema preporuci proizvođača. U okviru velikog servisa menjamo zupčasti kaiš ili lanac razvoda, u zavisnosti od motora, a po potrebi i pumpu za vodu. Pre početka radova dogovaramo sa vama šta se radi i koliko će koštati. Dajemo garanciju na sve izvedene radove. Govorimo srpski, ruski i engleski. Adresa: Jovana Ćirilova 23a, Beograd.'
     servicesHead:
       eyebrow: Usluge
       heading: Kako možemo da Vam pomognemo
@@ -163,7 +163,7 @@ translations:
         - We work with insurers
     intro:
       eyebrow: About the service
-      body: "CarLab is a car service in Zvezdara, Belgrade. We specialize in servicing BMW, Volkswagen, Audi, Škoda, Jaguar and Land Rover. Minor servicing (mali servis) includes changing the engine oil and filters according to the manufacturer's schedule. Major servicing (veliki servis) includes replacing the timing belt or chain, depending on the engine, and the water pump if needed. We agree on the work and cost with you before we start. All work comes with a warranty. We speak Russian, Serbian and English. Address: Jovana Ćirilova 23a, Belgrade."
+      body: "CarLab is an auto repair shop in Zvezdara, Belgrade. We specialise in servicing BMW, Volkswagen, Audi, Škoda, Jaguar and Land Rover vehicles. We offer routine servicing, including engine oil and filter changes according to the manufacturer’s schedule. For major servicing, we replace the timing belt or timing chain, depending on the engine, and the water pump when needed. We agree on the work and the price with you before we start. All our work is covered by a warranty. We speak English, Serbian and Russian. Address: Jovana Ćirilova 23a, Belgrade."
     servicesHead:
       eyebrow: Services
       heading: How we can help
